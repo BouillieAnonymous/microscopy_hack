@@ -114,3 +114,35 @@
 .venv/Scripts/python.exe audit_inversion.py
 .venv/Scripts/python.exe -m unittest discover
 ~~~
+
+## 2026-12-16 · 四条经典算法研究线
+
+| 分工 | 交付和实测发现 | 决策 |
+|---|---|---|
+| A · 物理 | [矩阵法与正则化，36 组](reports/inverse/README.md)。指数势无噪声下矩阵力误差约 0.000784%，0.04 Hz 白噪声下增至 106.41%，正则化后为 2.69% | 保留 SJ 参考，矩阵法独立对照 |
+| B · 采样 | [共享高度自适应，9 组](reports/sampling/README.md)。平衡模式三档预算均降低频移误差，但势能误差高于二次间距 | 保留二次间距 |
+| C · 插值 | [六种 Z 插值，12 组](reports/interpolation/README.md)。1024 点动态扫描，二次间距 Akima 势能误差 5.127 meV，比 PCHIP 低约 0.33% | 改善小，尚未跨预算复现 |
+| 主线 · 时间与集成 | [动态时间分配，9 组](reports/dwell/rmse.csv)。复核 51.2 s / 16 层结果与上一版四项指标一致至六位小数 | 25.6 秒优先 16 层，51.2 秒按目标选择 |
+
+![固定时间动态对照](reports/dwell/comparison.png)
+
+固定 8×8 XY、二次 Z、PCHIP、XY 双线性和 SJ。每个组合独立重置，模拟时间只计停留，测量点数为 64 × 层数。以下为原生全体素势能参考 RMSE，单位 meV。
+
+| 总停留 | 8 层 | 16 层 | 32 层 |
+|---|---:|---:|---:|
+| 12.8 s | 6.469 | 6.786 | 6.962 |
+| 25.6 s | 5.561 | 5.349 | 5.614 |
+| 51.2 s | 5.527 | 5.144 | 5.115 |
+
+16 层在三档近场频移均最优。51.2 秒改用 32 层后势能参考误差低约 0.56%，但点数翻倍且近场误差上升。16 层从每点 50 ms 缩至 25 ms，停留预算减半，势能误差增加约 4%。动态默认零漂移，未模拟随速度变化的噪声。每格一次确定性扫描，非独立势能真值。各研究线的最优项没有联合验证。未训练 AI。
+
+复现命令（第一次先运行 score1024.py 建缓存）。全套测试 30 项。后续优先验证远场边界敏感性与背景分离。
+
+~~~powershell
+.venv/Scripts/python.exe score1024.py
+.venv/Scripts/python.exe matrix_inverse.py
+.venv/Scripts/python.exe adaptive_z.py
+.venv/Scripts/python.exe compare_interp.py
+.venv/Scripts/python.exe score_dwell.py
+.venv/Scripts/python.exe -m unittest discover
+~~~
