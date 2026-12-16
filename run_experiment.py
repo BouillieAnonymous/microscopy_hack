@@ -100,7 +100,8 @@ def experiment(args):
     ax.set(xlabel="Relative Z (Å)",ylabel="U (meV)",title="Heuristic separation")
     ax.legend()
     fig.savefig(out/"summary.png",dpi=130)
-    print(out,report)
+    print(out,report,flush=True)
+    return out
 
 
 if __name__ == "__main__":
