@@ -34,3 +34,5 @@
 ~~~
 
 [经典方法并行研究记录](DEVELOPMENT.md) · [固定停留预算曲线](reports/dwell/comparison.png) · [矩阵反演](reports/inverse/README.md) · [自适应采样](reports/sampling/README.md) · [Z 插值比较](reports/interpolation/README.md)
+
+[最新经典联合验证与复现](reports/joint/README.md) · [分离](reports/separation/README.md) · [边界](reports/tail/README.md) · [置信度](reports/confidence/README.md)

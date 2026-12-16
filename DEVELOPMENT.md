@@ -146,3 +146,14 @@
 .venv/Scripts/python.exe score_dwell.py
 .venv/Scripts/python.exe -m unittest discover
 ~~~
+
+## 2026-12-16 · 三个并行专题及联合验证完成
+
+| 负责人 | 实现与报告 | 主要结论 |
+|---|---|---|
+| A | [分离](reports/separation/README.md) | 十二片周边平面在合成倾斜背景下将局部 RMSE 从 4.833 降至 0.604 meV。曲面和污染仍有偏差 |
+| B | [远场](reports/tail/README.md) | 30 Å 之后外推对绝对势能影响显著，保留共同截断评分 |
+| C | [置信度](reports/confidence/README.md) | 95% 预测带在独立合成测试覆盖 94.53%，真实样品只做参考场经验验证 |
+| 主线 | [组合与复现](reports/joint/README.md) | 18 次动态轨迹、36 组选型、9 行测试、48 行诊断，动态自适应不中途重置。复跑三份表哈希一致，43 项测试通过 |
+
+继续保留二次间距、16 层 PCHIP、SJ 截断基线。短预算可考虑 8 层 Akima 降低势能参考误差，需接受近场精度与预测带覆盖下降。优先解决短预算覆盖不足与远场系统偏差。未引入 AI。
