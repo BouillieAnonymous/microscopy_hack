@@ -20,3 +20,15 @@
 ~~~
 
 该命令会重新采集 12 组数据，每次实验保存在独立的 results 子目录，并刷新 reports/baseline 下的汇总表和图。运行需要官方 HDF5 和已初始化的 TipVoxel 子模块。
+
+## 固定预算经典基线
+
+[实验记录与复现流程](DEVELOPMENT.md) · [24 组全分辨率对比](reports/classic1024/rmse.csv)
+
+单次输出推荐配置的场和图（原有 17×17 评价网格），或复现 200×200 全分辨率对比
+
+~~~powershell
+.venv/Scripts/python.exe run_experiment.py --grid 8 8 16 --z-power 2 --method pchip --budget 51.2
+.venv/Scripts/python.exe score1024.py
+.venv/Scripts/python.exe plot1024.py
+~~~

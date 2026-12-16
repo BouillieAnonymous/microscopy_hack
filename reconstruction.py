@@ -50,7 +50,7 @@ def reconstruct(rows, axes, method="linear"):
     RBF uses 32 neighbours at most and extrapolates beyond observed positions.
     Only final arrays scale with the full output volume.
     """
-    if method not in ("nearest", "linear", "cubic", "rbf"):
+    if method not in ("nearest", "linear", "cubic", "rbf", "pchip"):
         raise ValueError(f"Unknown method {method!r}")
     rows = np.asarray(rows, dtype=float)
     if rows.ndim != 2 or rows.shape[1] != 6 or not len(rows) or not np.isfinite(rows).all():
@@ -64,6 +64,16 @@ def reconstruct(rows, axes, method="linear"):
                                     return_counts=True)
     values = np.column_stack([np.bincount(idx.ravel(), weights=v) / counts
                               for v in rows[:, 3:5].T])
+    if method == "pchip":
+        from scipy.interpolate import PchipInterpolator
+        y,x,z = (np.unique(p) for p in points.T)
+        if len(y)*len(x)*len(z) != len(points):
+            raise ValueError("Z PCHIP requires a regular XY grid with shared heights")
+        table = values.reshape(len(y),len(x),len(z),2)
+        profiles = PchipInterpolator(z,table,axis=2)(axes[2])
+        Y,X = np.meshgrid(*axes[:2],indexing="ij")
+        result = RegularGridInterpolator((y,x),profiles)((Y,X))
+        return result[...,0], result[...,1]
     evaluate = _interpolator(points, values, method)
     if isinstance(evaluate, RegularGridInterpolator):
         axes = tuple(np.clip(a, g[0], g[-1]) for a, g in zip(axes, evaluate.grid))

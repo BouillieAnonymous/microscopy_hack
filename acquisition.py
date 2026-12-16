@@ -1,5 +1,6 @@
 """Fixed-budget policies for TipVoxel, in Å, Hz, nA and simulated seconds."""
 from pathlib import Path
+from contextlib import ExitStack
 import sys
 
 import numpy as np
@@ -47,7 +48,8 @@ def plan(axes, strategy="grid", seed=0):
     return [y[0], x[0], z[0]] + fractions * [np.ptp(a) for a in (y, x, z)]
 
 
-def acquire(path, axes, dwell_s, mode="dynamic", strategy="grid", seed=0, *, budget_s=None):
+def acquire(path, axes, dwell_s, mode="dynamic", strategy="grid", seed=0, *, budget_s=None,
+            signal_cache=None):
     """Return rows (command_y, command_x, command_z, Δf, I, cumulative time).
 
     Reset at the upper corner (min y, min x, max z) of the requested region.
@@ -67,7 +69,20 @@ def acquire(path, axes, dwell_s, mode="dynamic", strategy="grid", seed=0, *, bud
     rows = np.empty((n, 6))
     rows[:, :3] = plan(axes, strategy, seed)
     dynamic = mode == "dynamic"
-    with (Simulator(path) if dynamic else CleanDataReader(path)) as instrument:
+    with ExitStack() as resources, (Simulator(path) if dynamic else CleanDataReader(path)) as instrument:
+        if signal_cache is not None:
+            # Preserve the official point lookup and dynamics. Only the backing
+            # arrays change. Keep the original file handle intact for cleanup.
+            from copy import copy
+            reader = instrument._reader if dynamic else instrument
+            mapped = copy(reader)
+            mapped.h5 = {k: np.load(signal_cache/(k+".npy"), mmap_mode="r")
+                         for k in ("FrequencyShift","Current")}
+            resources.callback(mapped.h5.clear)
+            for key, array in mapped.h5.items():
+                if array.shape != reader.h5[key].shape or array.dtype != reader.h5[key].dtype:
+                    raise ValueError("Incompatible cached volume")
+            reader.point = mapped.point
         bounds = instrument.get_bounds() if dynamic else instrument.axes
         for key, a in zip("yxz", axes):
             if a[0] < bounds[key][0] or a[-1] > bounds[key][-1]:

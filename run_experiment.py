@@ -44,6 +44,8 @@ def experiment(args):
                   float(a["spring_constant"]))
         axes = tuple(f[k][:].astype(float) for k in "yxz")
     sample = tuple(np.linspace(v[0], v[-1], n) for v,n in zip(axes,args.grid))
+    if getattr(args,"z_power",1)==2:
+        sample = (*sample[:2],axes[2][0]+np.ptp(axes[2])*np.linspace(0,1,args.grid[2])**2)
     idx = np.linspace(0,len(axes[0])-1,args.eval_xy).round().astype(int)
     target = y,x,z = (axes[0][idx],axes[1][idx],axes[2])
     zm = z*1e-10
@@ -112,9 +114,12 @@ if __name__ == "__main__":
     p.add_argument("--budget",type=float)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--strategy",choices=["grid","random","stratified"],default="grid")
-    p.add_argument("--method",choices=["linear","nearest","cubic","rbf"],default="linear")
+    p.add_argument("--method",choices=["linear","nearest","cubic","rbf","pchip"],default="linear")
+    p.add_argument("--z-power",type=int,choices=[1,2],default=argparse.SUPPRESS)
     p.add_argument("--mode",choices=["dynamic","equilibrium"],default="dynamic")
     args = p.parse_args()
+    if args.strategy!="grid" and (args.method=="pchip" or hasattr(args,"z_power")):
+        p.error("PCHIP and --z-power require --strategy grid")
     if min(args.grid)<2 or not 2<=args.eval_xy<=40:
         p.error("Need >=2 points per axis and 2..40 evaluation profiles per lateral axis")
     if args.method=="cubic" and (min(args.grid)<4 or args.strategy!="grid"):
