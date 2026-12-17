@@ -1,38 +1,39 @@
-# CoPc AFM · 3.5 经典基线
+# CoPc AFM · Topic 3.5 势能面重建
 
-[开发总览和实测结果](DEVELOPMENT.md) · [环境复现](SETUP.md) · [物理公式](PHYSICS.md)
+[开发记录](DEVELOPMENT.md) · [环境复现](SETUP.md) · [物理公式](PHYSICS.md)
 
-在当前 Windows 工作区运行默认动态实验和测试
+## 一条命令跑完整流程
 
 ~~~powershell
-.venv/Scripts/python.exe run_experiment.py
+.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32
 .venv/Scripts/python.exe -m unittest discover
 ~~~
 
-使用 Python 3.12。新机器先按 SETUP.md 初始化子模块并下载数据。实验输出位于 results 下的独立时间戳目录。
+流程依次为：电流预扫描 → 漂移标定 → 稳定换层扫描加瞬态反演 → 漂移校正 → 随高度调整的 GP → PCHIP 加 SJ 反演得到势能 → 尖端/整体针尖分离 → 经过校准的置信带。说明与结果见 [P11 报告](reports/pipeline/README.md)。
 
-## 经典采样预算曲线
+## 主要结果（25.6 s 模拟预算，单个 CoPc 样品）
 
-[性能图](reports/baseline/curves.png) · [12 组数据](reports/baseline/metrics.csv) · [评价口径与结论](DEVELOPMENT.md#budget)
+| | 经典基线 | 本流程 |
+|---|---:|---:|
+| 势能 RMSE，平滑参考 | 2.872 meV | **0.576 meV** |
+| 势能 RMSE，原参考（含约 4.7 meV 不可预测纹理） | 5.594 meV | 4.843 meV |
+| 漂移 0.01 Å/s，不校正 → 校正（Z ≥ 0.8 Å） | 4.79 meV | 0.49 meV |
+| 整条曲线 95% 置信带，测试区覆盖率 | – | 93.1% |
+| 尖端分量，Z = 0 | – | RMS 26 meV，衰减长度约 1.0 Å |
 
-~~~powershell
-.venv/Scripts/python.exe budget_sweep.py --workers 2
-~~~
+## 研究报告（按阶段）
 
-该命令会重新采集 12 组数据，每次实验保存在独立的 results 子目录，并刷新 reports/baseline 下的汇总表和图。运行需要官方 HDF5 和已初始化的 TipVoxel 子模块。
+| 阶段 | 内容 |
+|---|---|
+| [经典基线](reports/joint/README.md) | 二次间距、16 层 PCHIP、SJ 反演 |
+| [P1–P3 GP 与主动选点](reports/active/README.md) | 二维 GP 重建，主动选点在短预算下没有胜过规则网格 |
+| [P4 瞬态反演](reports/transient/README.md) | 每点三次短读数反推平衡频移；三维 GP 没有稳定收益 |
+| [P5 换层等待与 XY 加密](reports/density/README.md) | 把节省的时间用于更多 XY 点 |
+| [P6 误差下限与 wide GP](reports/floor/README.md) | 4.7 meV 纹理下限、平滑参考、不同高度一个点代表的范围 |
+| [P7 电流预扫描](reports/prescan/README.md) | 作为回归先验时收益在 ±2% 以内 |
+| [P8 读数噪声](reports/noise/README.md) | 停留时间与点数的取舍 |
+| [P9 尖端/整体针尖分离](reports/apex_bulk/README.md) | 用电流图选背景位置，合成数据误差不超过 1 meV |
+| [P10 漂移校正](reports/drift/README.md) | 用电流测距，漂移速度估计误差在 2% 以内 |
+| [P11 端到端与置信度](reports/pipeline/README.md) | 一条命令完成全部流程 |
 
-## 固定预算经典基线
-
-[实验记录与复现流程](DEVELOPMENT.md) · [24 组全分辨率对比](reports/classic1024/rmse.csv)
-
-单次输出推荐配置的场和图（原有 17×17 评价网格），或复现 200×200 全分辨率对比
-
-~~~powershell
-.venv/Scripts/python.exe run_experiment.py --grid 8 8 16 --z-power 2 --method pchip --budget 51.2
-.venv/Scripts/python.exe score1024.py
-.venv/Scripts/python.exe plot1024.py
-~~~
-
-[经典方法并行研究记录](DEVELOPMENT.md) · [固定停留预算曲线](reports/dwell/comparison.png) · [矩阵反演](reports/inverse/README.md) · [自适应采样](reports/sampling/README.md) · [Z 插值比较](reports/interpolation/README.md)
-
-[最新经典联合验证与复现](reports/joint/README.md) · [分离](reports/separation/README.md) · [边界](reports/tail/README.md) · [置信度](reports/confidence/README.md)
+使用 Python 3.12。新机器先按 SETUP.md 初始化子模块并下载数据。首次运行会在 `.cache` 下建立约 1.9 GB 的参考缓存。

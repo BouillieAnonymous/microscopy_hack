@@ -51,9 +51,11 @@ def scan(sim, axes, seconds, tol=TOL, m=64, current_dwell=1e-4):
     sites = gauge_sites(axes)
     sim.reset(x0, y0, ztop)
     settle(sim, x0, y0, ztop, 0.0, tau, tol)
-    for i, yy in enumerate(np.linspace(axes[0][0], axes[0][-1], m)):   # P7 prescan raster
-        for xx in np.linspace(axes[1][0], axes[1][-1], m)[::(1 if i % 2 == 0 else -1)]:
-            sim.measure(xx, yy, 0.0, current_dwell)
+    gy, gx = np.linspace(axes[0][0], axes[0][-1], m), np.linspace(axes[1][0], axes[1][-1], m)
+    current = np.empty((m, m))
+    for i, yy in enumerate(gy):                    # P7 prescan raster, serpentine
+        for j in (range(m) if i % 2 == 0 else range(m - 1, -1, -1)):
+            current[i, j] = sim.measure(gx[j], yy, 0.0, current_dwell).current_na
     t_start = sim.elapsed_time_s
     curves = []
     for k, zc in enumerate(CAL):
@@ -80,7 +82,8 @@ def scan(sim, axes, seconds, tol=TOL, m=64, current_dwell=1e-4):
     v_hat = float(np.median(dz) / (t_end - t_start))
     two_kappa = (curves[0] - curves[-1]) / CAL[-1]
     return dict(rows=np.array(values), v_hat=v_hat, two_kappa=float(np.median(two_kappa)),
-                dz_sites=dz, t_start=t_start, t_end=t_end, dwell=dwell)
+                dz_sites=dz, t_start=t_start, t_end=t_end, dwell=dwell,
+                current=current, gy=gy, gx=gx, waits=waits)
 
 
 def heights(budget, native):

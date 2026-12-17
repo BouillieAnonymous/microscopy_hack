@@ -55,6 +55,13 @@ class Noisy:
     def measurement_count(self):
         return self.sim.measurement_count
 
+    @property
+    def elapsed_time_s(self):
+        return self.sim.elapsed_time_s
+
+    def get_history(self):
+        return self.sim.get_history()
+
 
 def jobs(cache):
     root = cache / fingerprint([Path(__file__), ROOT / "density_scan.py", ROOT / "transient.py",
