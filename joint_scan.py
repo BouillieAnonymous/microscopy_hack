@@ -9,6 +9,18 @@ from full_reference import build, fingerprint
 from run_experiment import ROOT, DATA
 
 
+def current_step(current_na, remaining, slots, low=0.05, high=2.2, scale_pa=1.0):
+    """Shared descent in Å. Reserve room for every remaining plane and the endpoint."""
+    peak = 1000 * np.max(np.abs(current_na))
+    if not np.isfinite(peak) or slots < 1 or not 0 < low <= high or scale_pa <= 0:
+        raise ValueError("Invalid current or descent parameters")
+    if not slots*low-1e-10 <= remaining <= slots*high+1e-10:
+        raise ValueError("Infeasible descent budget")
+    proposed = low + (high-low)/(1 + peak/scale_pa)
+    return np.clip(proposed, max(low, remaining-(slots-1)*high),
+                   min(high, remaining-(slots-1)*low))
+
+
 def collect(cache, native, budget, nz, policy="adaptive"):
     axes, dwell = design(budget,nz,native)
     version = fingerprint([Path(__file__),ROOT/"adaptive_z.py",ROOT/"acquisition.py",
@@ -37,7 +49,14 @@ def collect(cache, native, budget, nz, policy="adaptive"):
                 history.append(rows)
                 return rows[np.lexsort((rows[:,1],rows[:,0])),3]
 
-            scan(measure,axes[-1][[0,-1]],nz,policy)
+            if policy == "current":
+                bottom, z = axes[-1][[0,-1]]
+                for slots in range(nz-1, 0, -1):
+                    measure(z)
+                    z -= current_step(history[-1][:,4], z-bottom, slots)
+                measure(bottom)
+            else:
+                scan(measure,axes[-1][[0,-1]],nz,policy)
             mapped.h5.clear()
         tmp = file.with_suffix(".tmp.npy")
         np.save(tmp,np.vstack(history))
