@@ -26,7 +26,7 @@ def trend(x, v, plane):
 
 def predict(x, obs, query, variant):
     """x and query in Å, obs (n_xy,n_z) Hz. Return mean, latent SD, fit parameters."""
-    if variant not in ("iso","ard","plane"):
+    if variant not in ("iso","ard","plane","wide"):
         raise ValueError(variant)
     if not np.isfinite(obs).all() or len(x)!=len(obs):
         raise ValueError("invalid observations")
@@ -39,15 +39,17 @@ def predict(x, obs, query, variant):
     sd = np.empty_like(mean)
     fits = np.empty((obs.shape[1],4))
     scale = np.ptp(x,axis=0)/7
-    ratios = (.4,.8,1.6,3.2,6.4)
+    # "wide" lets far-field planes be smooth and noise-dominated (reports/floor).
+    ratios = (.4,.8,1.6,3.2,6.4) + ((12.8,25.6) if variant=="wide" else ())
+    noises = (.0001,.01,.1) + ((1.,10.,100.) if variant=="wide" else ())
     # Profile marginal likelihood, independent output variance per height.
     for a,b in product(ratios,repeat=2):
-        if variant=="iso" and a!=b:
+        if variant in ("iso","wide") and a!=b:
             continue
         length = scale*[a,b]
         K = kernel(x,x,length)
         cross = None
-        for noise in (.0001,.01,.1):
+        for noise in noises:
             L = cholesky(K+(noise+1e-9)*np.eye(len(x)),lower=True)
             alpha = cho_solve((L,True),residual)
             variance = np.maximum((residual*alpha).mean(0),1e-20)
