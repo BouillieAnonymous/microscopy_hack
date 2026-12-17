@@ -1,5 +1,9 @@
 # 3.5 AFM 经典基线开发记录
 
+## 2026-12-17 · P8 读数噪声鲁棒性
+
+[报告](reports/noise/README.md)。给公开读数加白噪声，标准差 ∝ 1/√停留时间，取 0.01 和 0.05 Hz（1 kHz 带宽）两档。瞬态反演和 wide GP 在两档噪声下都保持有效，误差为 0.68 到 1.96 meV（平滑参考）；原 GP 在噪声下明显退化。噪声大时，16×16 左右的中等密度最稳，极短停留不再划算。
+
 ## 2026-12-17 · P6 误差下限与高度相关 GP，P7 电流预扫描
 
 [P6 报告](reports/floor/README.md) · [P7 报告](reports/prescan/README.md) · [配对结果](reports/prescan/paired.csv)
