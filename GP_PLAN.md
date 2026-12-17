@@ -1,6 +1,6 @@
 # CoPc AFM · 物理引导高斯过程与主动学习
 
-2026-12-17 更新。P0 和 P1 已完成，见[实验报告](reports/gp_replay/README.md)和[开发记录](DEVELOPMENT.md)。下文保留原计划，P2 和 P3 尚未启动。
+2026-12-17 更新。P0 至 P3 已完成，见[固定回放](reports/gp_replay/README.md)、[主动采样及联合验证](reports/active/README.md)和[开发记录](DEVELOPMENT.md)。下文保留原计划。最终主策略使用频移梯度、背景残差和近表面电流，方差仅用于对照。
 
 ## 研究目标
 
@@ -49,4 +49,4 @@
 
 材料提到的 [GPax](https://github.com/ziatdinovmax/gpax)、[gpCAM](https://github.com/lbl-camera/gpCAM) 与 [multitask-spm](https://github.com/adityaraghavan98/multitask-spm) 先列为候选。实现前核实 Windows/Python 3.12 兼容性、许可、批量选点和 CPU 耗时。每层仅 64 点，可先以现有 NumPy/SciPy 精确 GP 作参照。暂不引入 SLADS、深度网络或离线训练。
 
-后续每阶段交付可复现实验配置、逐步测量日志、测试、误差与预算曲线及开发记录。若并行开发，分别负责 GP 重建、选点策略、独立评估，主线负责接口、动态验证和 Git。当前只有文档。
+每阶段交付可复现实验配置、逐步测量日志、测试、误差与预算曲线及开发记录。
