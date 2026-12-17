@@ -1,6 +1,6 @@
 # CoPc AFM · 物理引导高斯过程与主动学习
 
-2026-12-17 规划稿。所有配置均为拟议实验，尚未实现、安装新依赖或运行。进度见 [DEVELOPMENT.md](DEVELOPMENT.md)。
+2026-12-17 更新。P0 和 P1 已完成，见[实验报告](reports/gp_replay/README.md)和[开发记录](DEVELOPMENT.md)。下文保留原计划，P2 和 P3 尚未启动。
 
 ## 研究目标
 
