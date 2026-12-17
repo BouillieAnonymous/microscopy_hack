@@ -9,3 +9,5 @@ __pycache__/
 results/
 .cache/
 .env
+/CODEX_CONVERSATIONS.md
+logs/
