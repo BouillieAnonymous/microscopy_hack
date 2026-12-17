@@ -64,8 +64,9 @@ def layers(rows, col=3):
     """Split (n,6) rows into [(z, xy (m,2), values (m,))] ordered by increasing z."""
     out = []
     for h in np.unique(rows[:, 2]):
-        sel = rows[:, 2] == h
-        out.append((h, rows[sel, :2], rows[sel, col]))
+        sub = rows[rows[:, 2] == h]
+        sub = sub[np.lexsort((sub[:, 1], sub[:, 0]))]     # same site order on every layer
+        out.append((h, sub[:, :2], sub[:, col]))
     return out
 
 
