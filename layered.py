@@ -114,7 +114,7 @@ def potential(heights, mean, native, params):
     return f, invert(z * 1e-10, f, *params)[1] / MEV
 
 
-def score(rows, cache, native, params, ij=None, col=3, covariate=None, variant="iso"):
+def score(rows, cache, native, params, ij=None, col=3, covariate=None, variant="iso", zmin=None):
     """Potential RMSE (meV) against both targets, plus near-surface Δf RMSE (Hz)."""
     ij = test_columns() if ij is None else ij
     query = np.column_stack([native[0][ij[:, 0]], native[1][ij[:, 1]]])
@@ -123,6 +123,11 @@ def score(rows, cache, native, params, ij=None, col=3, covariate=None, variant="
     f, u = potential(heights, mean, native, params)
     z = native[2]
     df = np.load(cache / "FrequencyShift.npy", mmap_mode="r")[tuple(ij.T)].astype(float)
-    return dict(energy_meV=rms(u - u_ref), smooth_meV=rms(u - u_smooth),
-                near_Hz=rms((f - df)[:, z <= 5]),
-                smooth_near_meV=rms((u - u_smooth)[:, z <= 5]))
+    out = dict(energy_meV=rms(u - u_ref), smooth_meV=rms(u - u_smooth),
+               near_Hz=rms((f - df)[:, z <= 5]),
+               smooth_near_meV=rms((u - u_smooth)[:, z <= 5]))
+    if zmin is not None:
+        keep = z >= zmin
+        out.update(smooth_above_zmin_meV=rms((u - u_smooth)[:, keep]),
+                   near_above_zmin_Hz=rms((f - df)[:, keep & (z <= 5)]))
+    return out
