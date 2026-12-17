@@ -173,6 +173,8 @@ def main():
     p.add_argument("--noise", type=float, default=0.0, help="Δf noise at 1 kHz bandwidth, Hz")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--no-eval", action="store_true")
+    p.add_argument("--absolute", action="store_true",
+                   help="also write U with the exponential far-tail correction (P13/P16)")
     a = p.parse_args()
     res = run(a.budget, a.grid, a.drift, a.noise, a.seed)
     out = ROOT / "results" / f"pipeline-{datetime.now():%Y%m%d-%H%M%S}"
@@ -191,6 +193,17 @@ def main():
                    apex_rms_z0_meV=rms(res["apex"][..., 0]), bulk_mean_z0_meV=float(res["bulk"][..., 0].mean()),
                    apex_decay_length_A=ab.decay_length(z, res["apex"])[0],
                    apex_background_sd_near_meV=rms(res["spread"][..., z <= 3]))
+    if a.absolute:                               # optional: SJ with an exponential Δf tail past 30 Å
+        from bulk_model import tail_invert
+        nm = res["u_map"].shape[0]
+        qmap = np.column_stack([res["yy"].ravel(), res["xx"].ravel()])
+        h, mean, _ = reconstruct(res["rows"], qmap)
+        df_map = PchipInterpolator(h, mean, axis=1)(z)
+        u_abs, tail = tail_invert(z, df_map, res["params"])
+        u_abs = u_abs.reshape(nm, nm, -1)
+        np.savez_compressed(out / "fields_absolute.npz", z=z[every], U_tail_corrected=u_abs[..., every])
+        metrics["tail_fit"] = dict(A_Hz=float(tail[0]), decay_length_A=float(tail[1]),
+                                   mean_shift_z0_meV=float((u_abs[..., 0] - res["u_map"][..., 0]).mean()))
     if not a.no_eval:
         metrics["evaluation"] = evaluate(res)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))

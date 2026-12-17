@@ -35,5 +35,12 @@
 | [P9 尖端/整体针尖分离](reports/apex_bulk/README.md) | 用电流图选背景位置，合成数据误差不超过 1 meV |
 | [P10 漂移校正](reports/drift/README.md) | 用电流测距，漂移速度估计误差在 2% 以内 |
 | [P11 端到端与置信度](reports/pipeline/README.md) | 一条命令完成全部流程 |
+| [P12 粗扫 + 再分配](reports/allocation/README.md) | 未采用：10 组配对只赢 3 组 |
+| [P13 合成样品](reports/synthetic/README.md) | 真值已知：采样 0.12 meV，置信带覆盖率 97–100%，尖端误差约 5%；远端尾巴修正使误差降低 59% |
+| [P14 自校准置信度](reports/selfcal/README.md) | 不用真值，现实噪声下覆盖率约 95% |
+| [P15 按精度停机](reports/precision/README.md) | 输入目标精度；3–4 meV 目标 4–13 s 即达到 |
+| [P16 整体背景的物理模型](reports/bulk_model/README.md) | 指数衰减，λ ≈ 5 Å，不符合宏观范德华形式 |
+
+可选参数 `--absolute` 会额外输出远端尾巴修正后的绝对势能（CoPc 上 Z = 0 处约加深 17 meV）。
 
 使用 Python 3.12。新机器先按 SETUP.md 初始化子模块并下载数据。首次运行会在 `.cache` 下建立约 1.9 GB 的参考缓存。
