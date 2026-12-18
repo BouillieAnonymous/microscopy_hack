@@ -58,15 +58,17 @@ def acquire(cache, native, budget, grid_yx, drift=0.0, noise=0.0, seed=0):
 
 
 # --------------------------------------------------------------- reconstruction
-def reconstruct(rows, query, variant="wide"):
+def reconstruct(rows, query, variant="wide", footprint=0.0):
     """Per-height GP mean and latent SD at query (q,2). Returns heights, mean, sd (q, nz)."""
     planes = layers(rows)
     h = np.array([p[0] for p in planes])
     xy0 = planes[0][1]
+    ml = footprint * h if footprint else None      # P18: length ≥ footprint × height
     if all(np.array_equal(p[1], xy0) for p in planes):
-        mean, sd, _ = predict(xy0, np.column_stack([p[2] for p in planes]), query, variant)
+        mean, sd, _ = predict(xy0, np.column_stack([p[2] for p in planes]), query, variant, ml)
         return h, mean, sd
-    out = [predict(xy, v[:, None], query, variant) for _, xy, v in planes]
+    out = [predict(xy, v[:, None], query, variant, None if ml is None else ml[k:k + 1])
+           for k, (_, xy, v) in enumerate(planes)]
     return h, np.column_stack([o[0][:, 0] for o in out]), np.column_stack([o[1][:, 0] for o in out])
 
 

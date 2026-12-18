@@ -24,8 +24,13 @@ def trend(x, v, plane):
     return c
 
 
-def predict(x, obs, query, variant):
-    """x and query in Å, obs (n_xy,n_z) Hz. Return mean, latent SD, fit parameters."""
+def predict(x, obs, query, variant, min_length=None):
+    """x and query in Å, obs (n_xy,n_z) Hz. Return mean, latent SD, fit parameters.
+
+    min_length: optional per-output lower bound on the length scale (Å), e.g. the
+    height above the surface (P18: a signal seen from height z cannot vary laterally
+    on scales much shorter than z). Candidates below it are skipped for that output.
+    """
     if variant not in ("iso","ard","plane","wide"):
         raise ValueError(variant)
     if not np.isfinite(obs).all() or len(x)!=len(obs):
@@ -54,6 +59,8 @@ def predict(x, obs, query, variant):
             alpha = cho_solve((L,True),residual)
             variance = np.maximum((residual*alpha).mean(0),1e-20)
             loss = len(x)*np.log(variance)+2*np.log(np.diag(L)).sum()
+            if min_length is not None:
+                loss = np.where(min(length) < np.asarray(min_length), np.inf, loss)
             mask = loss<best
             if not mask.any():
                 continue

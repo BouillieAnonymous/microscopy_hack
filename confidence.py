@@ -23,14 +23,14 @@ from gp_xy import kernel, predict, trend
 from layered import layers
 
 
-def loo_correlation(rows, variant="wide", shrink=0.05):
+def loo_correlation(rows, variant="wide", shrink=0.05, min_length=None):
     """Cross-layer correlation of standardised LOO residuals; needs shared XY sites."""
     planes = layers(rows)
     xy = planes[0][1]
     if not all(np.array_equal(p[1], xy) for p in planes):
         raise ValueError("LOO correlation needs the same XY sites on every layer")
     obs = np.column_stack([p[2] for p in planes])
-    _, _, fits = predict(xy, obs, xy[:1], variant)
+    _, _, fits = predict(xy, obs, xy[:1], variant, min_length)
     z = np.empty_like(obs)
     for k in range(obs.shape[1]):
         length, _, noise, var = fits[k]
