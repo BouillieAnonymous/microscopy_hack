@@ -15,7 +15,7 @@
 
 ## 已完成（main 分支）
 
-P4–P11，见 [README](README.md) 和 [DEVELOPMENT](DEVELOPMENT.md)。最好成绩：25.6 s 下为 0.576 meV（平滑参考）。
+P4–P11，见 [README](README_CN.md) 和 [DEVELOPMENT](DEVELOPMENT.md)。最好成绩：25.6 s 下为 0.576 meV（平滑参考）。
 
 ## 日志
 
@@ -30,7 +30,7 @@ P4–P11，见 [README](README.md) 和 [DEVELOPMENT](DEVELOPMENT.md)。最好成
 
 ## 你回来以后
 
-1. 先看这个文件和 [README](README.md) 里的阶段表。
+1. 先看这个文件和 [README](README_CN.md) 里的阶段表。
 2. 英文提交文档等你回来一起写。建议主线：短停留反演 + 换层等待 → wide GP → 尖端/背景分离 → 电流测漂移 → 自校准置信度 → 按精度停机；附上纹理下限和远端尾巴两个发现。
 3. 可以继续优化的方向：用重复读数固定 GP 的噪声项，改善大噪声下过于保守的置信带；每轮动作在"加密"和"远场重复测量"之间做选择；横向漂移。
 - P17 完成：反演公式修好了。合成样品上，反演带来的误差从 10.8 meV 降到 0.0003 meV（独立正向模型验证，不是循环论证）。CoPc 绝对势能在 Z = 0 处约加深 35 meV。

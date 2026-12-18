@@ -1,49 +1,78 @@
-# CoPc AFM · Topic 3.5 势能面重建
+# Fast, self-calibrated 3D tip–sample potential mapping (Hackathon 3 · Challenge 3.5)
 
-[开发记录](DEVELOPMENT.md) · [环境复现](SETUP.md) · [物理公式](PHYSICS.md)
+Reconstruct the quantitative tip–sample potential energy U(x, y, z) of a CoPc molecule from the
+[TipVoxel](https://github.com/yunusedogan/TipVoxel) dynamic AFM simulator in ~25 s of simulated
+measurement time, with a data-only 95 % confidence band and a separation of the tip-apex and
+bulk-tip contributions.
 
-## 一条命令跑完整流程
+**Summary (2 pages):** [reports/submission/summary.pdf](reports/submission/summary.pdf) ·
+**Overview figure:** [reports/submission/overview.png](reports/submission/overview.png)
 
-~~~powershell
-.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32
-.venv/Scripts/python.exe -m unittest discover
-~~~
+![overview](reports/submission/overview.png)
 
-流程依次为：电流预扫描 → 漂移标定 → 稳定换层扫描加瞬态反演 → 漂移校正 → 随高度调整的 GP → PCHIP 加 SJ 反演得到势能 → 尖端/整体针尖分离 → 经过校准的置信带。说明与结果见 [P11 报告](reports/pipeline/README.md)。
+## Headline results (25.6 s simulated budget, single CoPc dataset + one synthetic sample)
 
-## 主要结果（25.6 s 模拟预算，单个 CoPc 样品）
-
-| | 经典基线 | 本流程 |
+| | Classic baseline | This work |
 |---|---:|---:|
-| 势能 RMSE，平滑参考 | 2.872 meV | **0.576 meV** |
-| 势能 RMSE，原参考（含约 4.7 meV 不可预测纹理） | 5.594 meV | 4.843 meV |
-| 漂移 0.01 Å/s，不校正 → 校正（Z ≥ 0.8 Å） | 4.79 meV | 0.49 meV |
-| 整条曲线 95% 置信带，测试区覆盖率 | – | 93.1% |
-| 尖端分量，Z = 0 | – | RMS 26 meV，衰减长度约 1.0 Å |
+| Potential RMSE vs smoothed dense reference | 2.87 meV | **0.58 meV** (12.8 s: 0.85) |
+| Same, with 0.01 Å/s Z drift and 0.01 Hz read noise | – | **0.76 meV** |
+| 95 % whole-curve confidence band, no reference used | – | ±3–5 meV, 100 % coverage in 14/14 tests |
+| Apex/bulk split error (synthetic, known truth) | 37–87 meV (corner median) | ~1 meV |
+| Inversion error vs analytic truth (synthetic) | 10.8 meV (textbook Sader–Jarvis) | 0.0003 meV |
 
-## 研究报告（按阶段）
+## Quick start
 
-| 阶段 | 内容 |
+Python 3.12. From a fresh clone:
+
+```bash
+git submodule update --init --recursive
+uv venv --python 3.12 .venv
+uv pip install --python .venv/Scripts/python.exe -r requirements-lock.txt      # Linux/macOS: .venv/bin/python
+curl -fL https://zenodo.org/records/25105350/files/CoPc_Current_FrequencyShift_clean.h5 \
+     -o TipVoxel/CoPc_Current_FrequencyShift_clean.h5
+python -m unittest discover                       # 87 tests, a few seconds
+python pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01 --absolute
+```
+
+The first run builds a ~1.9 GB reference cache in `.cache/` (used **only** for scoring).
+Each run writes `results/pipeline-<timestamp>/` with `fields.npz` (U, apex part, bulk part, apex
+uncertainty, current map, all readings), `metrics.json` and `summary.png`.
+
+## What `pipeline.py` does
+
+Steps 1–7 use only the simulator's public readings; reference volumes are read afterwards for scoring.
+
+1. **Current prescan** – settle to z = 0 and raster 64×64 tunnelling-current reads at 0.1 ms (the current has no instrument lag).
+2. **Current–height calibration** – per-site ln I(z) at 64 sites, z = 0…1.2 Å.
+3. **Settled, short-dwell Δf scan** – 16 quadratic layers, top-down; the Z stage is allowed to settle only at layer changes; each site is read three times and the cantilever/PLL dynamics give the equilibrium Δf (`transient.py`).
+4. **Drift gauge** – re-read the 64 current sites, invert each site's ln I(z) → drift rate → corrected heights (`drift_study.py`).
+5. **Height-aware GP** – per-layer Matérn GP whose prior allows long lengths/large noise far from the surface (`gp_xy.py`, variant `wide`); PCHIP along z.
+6. **Inversion** – Sader–Jarvis (`physics.py`); with `--absolute`, an exponential Δf tail beyond 30 Å plus forward-model iteration removes the SJ bias (`bulk_model.tail_invert`, `inversion.py`).
+7. **Apex/bulk split and confidence** – bulk tip fitted on the lowest-current pixels (`apex_bulk.py`); data-only 95 % band from cross-layer correlated Monte Carlo + length floor + Z-interpolation term (`confidence.robust_band`).
+
+## Repository map
+
+| Path | Content |
 |---|---|
-| [经典基线](reports/joint/README.md) | 二次间距、16 层 PCHIP、SJ 反演 |
-| [P1–P3 GP 与主动选点](reports/active/README.md) | 二维 GP 重建，主动选点在短预算下没有胜过规则网格 |
-| [P4 瞬态反演](reports/transient/README.md) | 每点三次短读数反推平衡频移；三维 GP 没有稳定收益 |
-| [P5 换层等待与 XY 加密](reports/density/README.md) | 把节省的时间用于更多 XY 点 |
-| [P6 误差下限与 wide GP](reports/floor/README.md) | 4.7 meV 纹理下限、平滑参考、不同高度一个点代表的范围 |
-| [P7 电流预扫描](reports/prescan/README.md) | 作为回归先验时收益在 ±2% 以内 |
-| [P8 读数噪声](reports/noise/README.md) | 停留时间与点数的取舍 |
-| [P9 尖端/整体针尖分离](reports/apex_bulk/README.md) | 用电流图选背景位置，合成数据误差约 1 meV 以内（带 1 meV 噪声时为 1.02） |
-| [P10 漂移校正](reports/drift/README.md) | 用电流测距，漂移速度估计误差在 2% 以内 |
-| [P11 端到端与置信度](reports/pipeline/README.md) | 一条命令完成全部流程 |
-| [P12 粗扫 + 再分配](reports/allocation/README.md) | 未采用：10 组配对只赢 3 组 |
-| [P13 合成样品](reports/synthetic/README.md) | 真值已知：采样 0.12 meV，现实噪声下置信带覆盖率 96.7% 和 99.6%（无噪声时偏窄），尖端误差约 5%；远端尾巴修正使误差降低 59% |
-| [P14 自校准置信度](reports/selfcal/README.md) | 不用真值；0.01 Hz 噪声下逐点覆盖率 95–99%，整条曲线 86–99%；无噪声时偏窄 |
-| [P15 按精度停机](reports/precision/README.md) | 输入目标精度；4 meV 目标在 4–13 s 达到（固定方案为 25.6 s）；更严格的目标不稳定或达不到 |
-| [P16 整体背景的物理模型](reports/bulk_model/README.md) | 指数衰减，λ ≈ 5 Å，不符合宏观范德华形式 |
-| [P19 稳健置信带](reports/holdout/README.md) | 不用真值；所有噪声水平和两个样品上 95% 整条曲线覆盖率均为 100%，半宽 3–5 meV |
-| [P18 高度相关的长度下限](reports/footprint/README.md) | 大噪声时置信带减半且仍可信，中等噪声时过度自信；可选，未设默认 |
-| [P17 修正反演公式](reports/inversion/README.md) | 正向模型迭代修正 + 尾巴：合成样品上反演误差 10.8 → 0.0003 meV |
+| `pipeline.py` | end-to-end experiment, scoring, figure |
+| `transient.py`, `density_scan.py` | short-dwell inversion, settled layer schedule |
+| `gp_xy.py`, `layered.py` | per-layer GP, reconstruction, scoring targets |
+| `physics.py`, `inversion.py`, `bulk_model.py` | SJ inversion, forward-model correction, far-tail and bulk models |
+| `apex_bulk.py` | apex/bulk separation |
+| `drift_study.py` | current gauge for Z drift |
+| `confidence.py` | self-calibrated confidence bands |
+| `synthetic_sample.py` | synthetic sample with analytic truth for end-to-end validation |
+| `reports/<stage>/README.md` | one report per development stage, with data CSVs and reproduction commands |
+| `README_CN.md`, `DEVELOPMENT.md`, `STATUS.md` | Chinese overview and full development log |
 
-可选参数 `--absolute` 会额外输出修正后的势能：把 30 Å 之外的 Δf 尾巴计入反演（P13），并迭代消除 SJ 近似偏差（P17）。CoPc 在 Z = 0 处约加深 35 meV。这与 P16 中"30 Å 之外的势能本身约 2.2 meV"是两个不同的量，见 [P13](reports/synthetic/README.md)。
+Stage reports (Chinese, with English figures and tables): baseline `joint`, GP and active sampling `active`,
+transient inversion `transient`, dense XY `density`, error floor `floor`, current prescan `prescan`, read noise
+`noise`, apex/bulk `apex_bulk`, drift `drift`, end-to-end `pipeline`, allocation `allocation` (not adopted),
+synthetic sample `synthetic`, self-calibration `selfcal`, precision stopping `precision`, bulk model `bulk_model`,
+inversion fix `inversion`, footprint prior `footprint`, robust band `holdout`.
 
-使用 Python 3.12。新机器先按 SETUP.md 初始化子模块并下载数据。首次运行会在 `.cache` 下建立约 1.9 GB 的参考缓存。
+## Scoring and honesty notes
+
+- The dense CoPc reference is the same SJ inversion of the dense data, not independent truth. Its pixel-scale texture, correlated along z, contributes ~4.7 meV that no sparse method can predict, so we report a 2-pixel smoothed target alongside the original (original metric: classic 5.59 → ours 4.84 meV).
+- Single real dataset; a synthetic sample with analytic truth is the independent check. The read-noise model is assumed, drift is constant velocity, current noise is not modelled.
+- Tried and not adopted: GP-driven active XY selection, 3D GP, coarse-scan allocation, current as GP covariate. A scan-until-precision loop reaches a 4 meV target in 4–13 s; tighter targets are not reliable yet.
