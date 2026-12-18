@@ -1,10 +1,12 @@
-# 经典 FM-AFM 反演
+# Classic FM-AFM inversion
 
-在项目根目录运行 `.venv/Scripts/python.exe -m unittest test_physics`。接口使用 SI 单位，数组最后一维为严格递增的等间距 Z。CoPc 文件属性给出 k = 2080 N/m、f₀ = 28520 Hz、A = 40 pm。相对高度暂按最近接点坐标解释，实验的绝对间距与 Z 原点定义仍需确认。若输入为振动中心坐标，最近接点应平移 −A。
+**English** | [中文](PHYSICS_CN.md)
 
-## 从频移到力和能量
+From the repository root run `.venv/Scripts/python.exe -m unittest tests.test_physics`. The interface uses SI units; the last array axis is a strictly increasing, evenly spaced Z. The CoPc file attributes give k = 2080 N/m, f₀ = 28520 Hz, A = 40 pm. Relative heights are for now interpreted as closest-approach coordinates; the absolute separation and the definition of the Z origin in the experiment still need to be confirmed. If the input is in oscillation-centre coordinates, the closest approach should be shifted by −A.
 
-`invert(z_m, df_hz, f0_hz, amplitude_m, k_n_m)` 返回 F（N）和 U（J）。按 [Sader 与 Jarvis 2004 式 9](https://doi.org/10.1063/1.1667267) 的有限振幅近似，取 Ω = Δf/f₀、r = t − z。
+## From frequency shift to force and energy
+
+`invert(z_m, df_hz, f0_hz, amplitude_m, k_n_m)` returns F (N) and U (J). It follows the finite-amplitude approximation of [Sader and Jarvis 2004, Eq. 9](https://doi.org/10.1063/1.1667267), with Ω = Δf/f₀ and r = t − z.
 
 $$
 F(z) = 2 k \int_z^{z_{max}}
@@ -12,22 +14,22 @@ F(z) = 2 k \int_z^{z_{max}}
 -\frac{A^{3/2}}{\sqrt{2r}}\Omega'(t)\right]dt
 $$
 
-每段做线性插值，解析积分奇异核，FFT 加速求和。固定远端 F 和 U 为零，用梯形公式从 z 到远端积分 F 得 U。远场残差会造成偏差，动力学瞬态也可能破坏平衡频移假设。对多个 XY 位置比较时须保持同一参考边界。
+Each segment is linearly interpolated, the singular kernel is integrated analytically, and the sum is accelerated with an FFT. F and U are fixed to zero at the far end, and U is obtained by integrating F from z to the far end with the trapezoid rule. Far-field residuals cause a bias, and dynamic transients may also break the equilibrium frequency-shift assumption. When comparing several XY positions, the same reference boundary must be kept.
 
-`forward` 用一阶谐波积分把力重新映射为频移，超出远端的力取零。可检查内部一致性。通过此检查仍可能有相同的系统偏差。
+`forward` maps the force back to a frequency shift with a first-harmonic integral; force beyond the far end is taken as zero. It checks internal consistency. Passing this check can still leave the same systematic bias.
 
-## 验证和限制
+## Validation and limits
 
-- `validate()` 使用吸引力 −100 pN × exp(−z / 1 Å)，以缩放修正贝塞尔函数 I₁ 独立计算解析频移。3001 个采样点、0–30 Å、40 pm 振幅下，力和能量相对 L2 误差均约 4.54%，正向误差约 0.00078%。该例说明反演近似本身有偏差，不能推广为实验精度。
-- `uncertainty` 假设各高度的频移误差独立，以线性算子的权重平方传播方差，包含积分引入的力协方差。传入标量或每个高度的标准差（Hz）。未涵盖插值相关性、漂移、模型偏差及参数误差。
-- `separate` 对每个高度取四角区域的中位数作共享背景，每角边长为对应轴的约 7.5%，其余为局部残差。这是一种可重复的操作定义。若角落也存在局部作用或背景随 XY 变化，分量会混叠。只有在已知参考区域及足够物理约束下，才能将两者解释为真实的尖端与主体贡献。
+- `validate()` uses the attractive force −100 pN × exp(−z / 1 Å) and computes the analytic frequency shift independently with the scaled modified Bessel function I₁. With 3001 samples over 0–30 Å and 40 pm amplitude, the relative L2 errors of force and energy are both about 4.54 %, and the forward error is about 0.00078 %. This example shows that the inversion approximation itself is biased; it should not be read as experimental accuracy.
+- `uncertainty` assumes independent frequency-shift errors at each height and propagates the variance with the squared weights of the linear operator, including the force covariance introduced by the integration. Pass a scalar or a per-height standard deviation (Hz). Interpolation correlation, drift, model bias and parameter errors are not covered.
+- `separate` takes, at each height, the median of the four corner regions as the shared background (each corner about 7.5 % of the corresponding axis); the rest is the local residual. This is a reproducible operational definition. If the corners also contain local interactions, or the background varies with XY, the components mix. Only with a known reference region and enough physical constraints can the two be interpreted as true apex and bulk contributions.
 
-## 指数模型误差来源
+## Error source for the exponential model
 
-[audit_inversion.py](../src/audit_inversion.py) 对比 [9 个合成算例](../reports/classic1024/physics_bias.csv)。令 F = F₀ exp(−z/L)，x = A/L。对上式积分至无穷远，利用指数核的半阶积分，可得反演力与真实力之比
+[audit_inversion.py](../src/audit_inversion.py) compares [9 synthetic cases](../reports/classic1024/physics_bias.csv). Let F = F₀ exp(−z/L) and x = A/L. Integrating the expression above to infinity, using the half-order integral of the exponential kernel, gives the ratio of inverted to true force
 
 $$
 2 e^{-x} I_1(x) (1 + \sqrt{x}/8 + \sqrt{\pi/2} x^{3/2})/x .
 $$
 
-在 L = 1 Å、振幅 0.4 Å 时，该比值约 0.95469。取 60 Å 远端，步长从 0.01 Å 减至 0.001 Å，起点力偏差从 −4.5351% 变为 −4.5310%，接近连续近似的 −4.5308%。此例的主要偏差来自近似核。衰减长度不同，偏差也会变化，不应对 CoPc 直接乘以固定修正系数。
+At L = 1 Å and 0.4 Å amplitude this ratio is about 0.95469. With a 60 Å far end and the step reduced from 0.01 Å to 0.001 Å, the force bias at the start changes from −4.5351 % to −4.5310 %, close to the continuum value of −4.5308 %. In this case the main bias comes from the approximate kernel. The bias changes with decay length, so CoPc should not simply be multiplied by a fixed correction factor.

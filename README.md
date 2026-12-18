@@ -75,7 +75,7 @@ Main files in `src/`:
 | `src/synthetic_sample.py` | synthetic sample with analytic truth for end-to-end validation |
 | `reports/<stage>/README.md` | one report per development stage, with data CSVs and reproduction commands |
 | `README_CN.md` | Chinese version of this README |
-| `docs/DEVELOPMENT.md`, `docs/STATUS.md` | full development log (Chinese) |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md), [`docs/STATUS.md`](docs/STATUS.md) | full development log (Chinese originals: `*_CN.md`) |
 
 Modules in `src/` import each other by flat name; run scripts as `python src/<name>.py` from the repository root.
 

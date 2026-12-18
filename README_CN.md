@@ -74,7 +74,7 @@ TipVoxel/   模拟器（git 子模块，上游项目）
 | `src/synthetic_sample.py` | 真值已知的合成样品，用于端到端验证 |
 | `reports/<阶段>/README.md` | 每个开发阶段一份报告，附数据 CSV 和复现命令 |
 | `README.md` | 本文档的英文版 |
-| `docs/DEVELOPMENT.md`、`docs/STATUS.md` | 完整开发记录 |
+| [`docs/DEVELOPMENT_CN.md`](docs/DEVELOPMENT_CN.md)、[`docs/STATUS_CN.md`](docs/STATUS_CN.md) | 完整开发记录（英文版去掉 `_CN`） |
 
 `src/` 里的模块之间按平铺的模块名互相导入；脚本统一在仓库根目录以 `python src/<名字>.py` 运行。
 

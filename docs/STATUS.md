@@ -1,39 +1,41 @@
-# 自主开发进度（你回来先看这里）
+# Autonomous development status (read this first when you are back)
 
-最后更新：P13 完成，独立审计后已修正报告中的数字。
+**English** | [中文](STATUS_CN.md)
 
-## 当前队列
+Last update: P13 done; numbers in the reports corrected after an independent audit.
 
-| # | 任务 | 状态 | 结果 |
+## Current queue
+
+| # | Task | Status | Result |
 |---|---|---|---|
-| A | P12 粗扫 + 再分配 | 完成，未采用 | 10 组只赢 3 组，见 [报告](../reports/allocation/README.md) |
-| B | P14 自校准置信度 | 完成 | 0.01 Hz 噪声下覆盖率 95–99%（逐点）、86–99%（整条），不用真值；无噪声时偏窄，大噪声时偏保守。见 [报告](../reports/selfcal/README.md) |
-| C | P15 按精度停机（你的想法） | 完成，原型 | 4 meV 目标在 4–13 s 停止（固定方案要 25.6 s），实际误差 0.9–1.2 meV；3 meV 目标两个种子分别为 4 s 和 40 s；≤1.5 meV 时正确回答达不到；大噪声时过于保守。见 [报告](../reports/precision/README.md) |
-| D | P16 背景的物理模型 | 完成 | 不符合宏观范德华 1/d；指数形式最好（λ ≈ 5 Å，误差 4 meV）；30 Å 截断之外约 2.2 meV。见 [报告](../reports/bulk_model/README.md) |
-| E | P13 合成样品验证 | 完成 | 采样、置信度（现实噪声下覆盖率 96.7% 和 99.6%）和尖端分离都能推广到新样品；新瓶颈是反演的远端尾巴，可修正 59%。见 [报告](../reports/synthetic/README.md) |
-| F | 英文提交文档 | 等你回来一起写 | – |
+| A | P12 coarse scan + reallocation | Done, not adopted | Won only 3 of 10 pairs, see [report](../reports/allocation/README.md) |
+| B | P14 self-calibrated confidence | Done | At 0.01 Hz noise, coverage 95–99 % (pointwise) and 86–99 % (whole curve) without ground truth; too narrow without noise, too conservative at high noise. See [report](../reports/selfcal/README.md) |
+| C | P15 precision stopping (your idea) | Done, prototype | A 4 meV target stops in 4–13 s (the fixed scheme needs 25.6 s), actual error 0.9–1.2 meV; a 3 meV target stops at 4 s and 40 s for the two seeds; for ≤1.5 meV it correctly answers "not reachable"; too conservative at high noise. See [report](../reports/precision/README.md) |
+| D | P16 physical model of the background | Done | Does not follow the macroscopic van der Waals 1/d law; the exponential form fits best (λ ≈ 5 Å, error 4 meV); about 2.2 meV lies beyond the 30 Å cut-off. See [report](../reports/bulk_model/README.md) |
+| E | P13 synthetic-sample validation | Done | Sampling, confidence (coverage 96.7 % and 99.6 % at realistic noise) and apex separation all carry over to a new sample; the new bottleneck is the far tail in the inversion, 59 % of which can be corrected. See [report](../reports/synthetic/README.md) |
+| F | English submission document | Waiting to write together | – |
 
-## 已完成（main 分支）
+## Done (main branch)
 
-P4–P11，见 [README](../README_CN.md) 和 [DEVELOPMENT](DEVELOPMENT.md)。最好成绩：25.6 s 下为 0.576 meV（平滑参考）。
+P4–P11, see [README](../README.md) and [DEVELOPMENT](DEVELOPMENT.md). Best result: 0.576 meV at 25.6 s (smoothed reference).
 
-## 日志
+## Log
 
-- 开始 P12：先花约 1.5 s 在 4 个高度做 8×8 粗扫，估计每个高度的信号强度、纹理和读数噪声以及空间尺度；再根据 GP 后验方差和 SJ 反演的灵敏度，决定每层放多少点、每点停留多久。
-- P12 完成：粗扫 + 规划在 10 组配对中只赢 3 组，未采用。教训是规划需要可靠的误差预测器，所以先做 P14。
-- P14 完成：误差条偏窄的根源是相邻远场层的误差高度相关。用留一法残差估计层间相关后，在现实噪声下不用真值也能得到约 95% 的覆盖率。
-- P15 完成：按精度停机可以运行。宽松目标下大幅省时间；实际误差约 0.8–1.1 meV 的平台是系统误差，加上"加密下限"后循环不会虚报更高精度，但 2 meV 目标的覆盖率还不够。
-- P16 完成：整体背景符合指数衰减（λ ≈ 5.05 Å），不符合宏观针尖的 1/d 范德华形式；顺便量化出远端截断带来约 2.2 meV 的偏差。
-- P13 完成：合成样品上整条流程成立（0.12 meV，覆盖率 97–100%，尖端误差约 5%）。新发现：绝对势能最大的误差来自 SJ 的零尾巴假设（10.8 meV），指数外推可降到 4.4 meV；CoPc 上这一修正约为 17 meV。
-- pipeline.py 新增 `--absolute` 参数，输出远端尾巴修正后的势能。12.8 s 扫描得到 λ = 6.07 Å、Z = 0 处平移 −16.9 meV，与稠密数据一致。
-- 让一个独立代理把所有报告里的数字和 CSV 逐一核对，发现 10 处问题：P15 的"4–13 s"只对 4 meV 目标成立；P13 与 P16 的尾巴数值看似矛盾，其实是两个不同的量；另有若干处表述过度。均已修正。
+- Started P12: spend about 1.5 s on an 8×8 coarse scan at 4 heights to estimate, per height, the signal strength, texture, read noise and spatial scale; then use the GP posterior variance and the sensitivity of the SJ inversion to decide how many points each layer gets and how long each point dwells.
+- P12 done: coarse scan + planning won only 3 of 10 pairs, not adopted. Lesson: planning needs a reliable error predictor, so P14 comes first.
+- P14 done: the error bars were too narrow because errors in neighbouring far-field layers are highly correlated. Estimating the inter-layer correlation from leave-one-out residuals gives about 95 % coverage at realistic noise without ground truth.
+- P15 done: precision stopping works. It saves a lot of time for loose targets; the plateau of about 0.8–1.1 meV in actual error is systematic, and with the "refinement floor" the loop does not over-claim precision, but coverage for a 2 meV target is still insufficient.
+- P16 done: the bulk background follows an exponential decay (λ ≈ 5.05 Å), not the 1/d van der Waals form of a macroscopic tip; as a by-product, the far cut-off bias was quantified at about 2.2 meV.
+- P13 done: the whole pipeline holds on the synthetic sample (0.12 meV, coverage 97–100 %, apex error about 5 %). New finding: the largest error in the absolute potential comes from the zero-tail assumption of SJ (10.8 meV); exponential extrapolation lowers it to 4.4 meV; on CoPc this correction is about 17 meV.
+- pipeline.py gained an `--absolute` option that outputs the tail-corrected potential. A 12.8 s scan gives λ = 6.07 Å and a shift of −16.9 meV at Z = 0, consistent with the dense data.
+- An independent agent checked every number in every report against the CSVs and found 10 issues: the "4–13 s" of P15 holds only for the 4 meV target; the tail values of P13 and P16 looked contradictory but are two different quantities; and several statements were overstated. All fixed.
 
-## 你回来以后
+## When you are back
 
-1. 先看这个文件和 [README](../README_CN.md) 里的阶段表。
-2. 英文提交文档等你回来一起写。建议主线：短停留反演 + 换层等待 → wide GP → 尖端/背景分离 → 电流测漂移 → 自校准置信度 → 按精度停机；附上纹理下限和远端尾巴两个发现。
-3. 可以继续优化的方向：用重复读数固定 GP 的噪声项，改善大噪声下过于保守的置信带；每轮动作在"加密"和"远场重复测量"之间做选择；横向漂移。
-- P17 完成：反演公式修好了。合成样品上，反演带来的误差从 10.8 meV 降到 0.0003 meV（独立正向模型验证，不是循环论证）。CoPc 绝对势能在 Z = 0 处约加深 35 meV。
-- P18：找到大噪声下误差条太宽的根因（远场 GP 拟合退化）。加"长度 ≥ 高度"的物理下限后，大噪声时带宽减半且仍可信，但中等噪声时变得过度自信，所以保留为可选参数，没有设为默认。
-- P19：统计置信度这一项完成。一种不用真值的方法，在无噪声、0.01 Hz、0.05 Hz 以及合成样品上，95% 整条曲线带全部覆盖，半宽 3–5 meV，代价是偏保守。
-- 把 P19b 带代入按精度停机（只做观察）：33×33 时全部覆盖，17×17 时覆盖率为 88–100%；9×9 太粗，有一次失效，所以停机前至少要扫到 17×17。
+1. Read this file and the stage table in the [README](../README.md) first.
+2. Write the English submission document together. Suggested storyline: short-dwell inversion + layer-change waits → wide GP → apex/background separation → current-based drift gauge → self-calibrated confidence → precision stopping; plus the two findings on the texture floor and the far tail.
+3. Possible next steps: fix the GP noise term with repeated reads to improve the over-conservative band at high noise; choose each round between "refine" and "repeat far-field measurements"; lateral drift.
+- P17 done: the inversion formula is fixed. On the synthetic sample, the error from the inversion drops from 10.8 meV to 0.0003 meV (verified with an independent forward model, not circular). The absolute CoPc potential at Z = 0 is about 35 meV deeper.
+- P18: found the root cause of the over-wide error bars at high noise (degenerate far-field GP fits). A physical floor "length ≥ height" halves the band at high noise and keeps it trustworthy, but makes it over-confident at medium noise, so it is kept as an option, not the default.
+- P19: the statistical-confidence item is done. A method that uses no ground truth gives full coverage of the 95 % whole-curve band without noise, at 0.01 Hz, at 0.05 Hz and on the synthetic sample, with half-width 3–5 meV, at the cost of being conservative.
+- Plugged the P19b band into precision stopping (observation only): full coverage at 33×33, 88–100 % at 17×17; 9×9 is too coarse and failed once, so the scan should reach at least 17×17 before stopping.

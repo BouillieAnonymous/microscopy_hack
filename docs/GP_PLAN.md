@@ -1,52 +1,54 @@
-# CoPc AFM · 物理引导高斯过程与主动学习
+# CoPc AFM · Physics-guided Gaussian process and active learning
 
-2026-12-17 更新。P0 至 P3 已完成，见[固定回放](../reports/gp_replay/README.md)、[主动采样及联合验证](../reports/active/README.md)和[开发记录](DEVELOPMENT.md)。下文保留原计划。最终主策略使用频移梯度、背景残差和近表面电流，方差仅用于对照。
+**English** | [中文](GP_PLAN_CN.md)
 
-## 研究目标
+Updated 2026-12-17. P0 to P3 are done, see [fixed replay](../reports/gp_replay/README.md), [active sampling and joint validation](../reports/active/README.md) and the [development log](DEVELOPMENT.md). The original plan is kept below. The final main strategy uses the frequency-shift gradient, the background residual and the near-surface current; variance is used only as a control.
 
-在相同模拟停留时间下，判断在线高斯过程（GP）能否通过更好的 XY 选点或空间重建，降低三维总势能的参考 RMSE。第二个问题是在相同误差下能否缩短时间。目标是恢复整个场，不能只围绕极值取点。
+## Research goal
 
-经典参照为 [3dc38eb 的联合实验](../reports/joint/README.md)。先保留 16 层二次间距、从高到低扫描、Z 方向 PCHIP、Sader–Jarvis 反演、30 Å 远端截断。主评分使用总势能。局部残差沿用相同的周边平面法单独报告，避免更换背景定义带来不可比的收益。
+At the same simulated dwell time, determine whether an online Gaussian process (GP) can lower the reference RMSE of the total 3D potential through better XY point selection or spatial reconstruction. The second question is whether the time can be shortened at the same error. The goal is to recover the whole field, not to sample only around extrema.
 
-## P0 · 复现对照和检查动态成本
+The classic reference is the [joint experiment at 3dc38eb](../reports/joint/README.md). Keep for now 16 quadratically spaced layers, top-down scanning, PCHIP in Z, Sader–Jarvis inversion and the 30 Å far cut-off. The main score uses the total potential. The local residual is reported separately with the same peripheral-plane method, to avoid incomparable gains from a changed background definition.
 
-- 首轮使用 25.6 秒，16 层 × 每层 64 点 × 25 ms。后续保持点数不变，以 12.5 和 50 ms 复测 12.8 和 51.2 秒。统一从最高位置初始化一次，记录命令、观测、累计停留、拟合及决策墙钟时间。初始点和重复测量均付费，禁止中途重置。
-- 用原采集与评分流程复核三个预算的经典结果。原联合测试域势能 RMSE 分别约 7.375、5.570、5.323 meV。复用原位置、路径和指标时须匹配既有报告的精度，偏差须先定位。不同评价域不能直接相减。
-- **先分层，后验证整柱。** 同一组规则 XY 点比较逐层蛇形、逐柱下降和相邻柱交替方向。后两者分别引入回程或方向差异。记录高度跳变、换柱首点偏差和势能误差。只有固定路径对照可接受后，再试先测 4×4 根完整柱、按批追加柱的方案。不能把已测完整柱当作分层选点时已知的信息。
+## P0 · Reproduce the control and check the dynamic cost
 
-## P1 · 固定观测，先验证重建
+- First round at 25.6 s: 16 layers × 64 points per layer × 25 ms. Then keep the number of points and re-measure 12.8 and 51.2 s with 12.5 and 50 ms. Initialise once from the highest position, and record commands, observations, cumulative dwell, fitting and decision wall-clock time. The initial point and repeated measurements are paid for; resets midway are not allowed.
+- Recheck the classic results for the three budgets with the original acquisition and scoring pipeline. The original joint test-domain potential RMSEs are about 7.375, 5.570 and 5.323 meV. When reusing the original positions, paths and metrics, the precision of the existing report must be matched; any deviation must be located first. Different evaluation domains cannot be subtracted directly.
+- **Layers first, whole columns later.** For the same regular XY points, compare layer-by-layer serpentine, column-by-column descent and alternating direction between neighbouring columns. The latter two introduce return travel or direction differences respectively. Record height jumps, first-point bias after a column change and potential error. Only after the fixed-path control is acceptable, try measuring 4×4 full columns first and adding columns in batches. Already measured full columns must not be treated as known information during layer-wise point selection.
 
-1. 回放同一批经典动态观测。第一版只用指令坐标、频移和历史时间。电流先留作日志。禁止读取模拟器诊断、未测高度、全场背景或评分参考。
-2. 每个高度用该层已测边界点估计共享背景，给残差拟合各向异性 Matérn GP。先比较常数均值与稳健边界平面，保留噪声项和数值稳定项。参数只依赖本轮已测数据，记录拟合失败及回退情况。可复用上一已完成层的长度尺度作初值。
-3. 每层先恢复到相同 XY 坐标，再沿 Z 做 PCHIP，最后统一反演。规则位置保留原基线的“先 Z 后 XY”结果作为独立锚点。PCHIP 非线性，增加同样“先 XY 后 Z”的经典对照以量化顺序影响。
-4. 先用小规模合成场验证坐标、单位、预测和遮挡，再用单样品回放。验收要求预测有限、固定输入可复现、参考隔离有效，报告误差和运行成本。若 GP 没有收益，仍可独立测试其选点价值。
+## P1 · Fixed observations, validate reconstruction first
 
-## P2 · 同层主动选择 XY
+1. Replay the same batch of classic dynamic observations. The first version uses only commanded coordinates, frequency shift and history time. Current is kept as a log for now. Reading simulator diagnostics, unmeasured heights, full-field background or the scoring reference is forbidden.
+2. At each height, estimate a shared background from the measured boundary points of that layer and fit an anisotropic Matérn GP to the residual. First compare a constant mean with a robust boundary plane; keep the noise term and a numerical-stability term. Parameters depend only on data measured in this round; record fitting failures and fallbacks. The length scale of the previous completed layer can be reused as the initial value.
+3. Restore each layer onto the same XY coordinates first, then PCHIP along Z, then invert once. For regular positions keep the baseline's original "Z first, then XY" result as an independent anchor. PCHIP is nonlinear, so add a classic "XY first, then Z" control to quantify the effect of order.
+4. First validate coordinates, units, prediction and masking on a small synthetic field, then replay on the single sample. Acceptance requires finite predictions, reproducibility for fixed input and effective reference isolation; report errors and run cost. If GP gives no gain, its value for point selection can still be tested independently.
 
-- 每层固定 64 次测量。先测含四角和边界的 4×4 锚点，剩余 48 点分 6 批，每批 8 点。在原生 XY 候选网格排除已测点与评分保留区，确保各方案使用相同的可选区域。选点器只接收历史观测和可用位置掩码。
-- 对照包含规则网格、相同锚点后随机补点、最大后验方差、方差与预测梯度混合。梯度只从预测均值计算，各分量按本层归一化。加入批内最小间距或条件方差更新，防止同一批选点挤在一起。记录每步分数和选点原因。
-- 固定核参数时，方差排名可能只反映几何覆盖。通过随机补点、纯方差与梯度项消融检查是否利用了实际信号。第二阶段可测试按势能积分敏感度加权的方差降低，先用合成扰动检验。层内统一乘同一高度权重不会改变 XY 排名。
-- 平衡模式排查算法，正式比较必须连续跑 TipVoxel 动态模式。首版不优化 Z 顺序、层数或停留时间。XY 路径长度另报，当前模拟器未建模完整横向运动成本。
+## P2 · Active XY selection within a layer
 
-## P3 · 联合验证与决策
+- Fix 64 measurements per layer. First measure a 4×4 anchor set including the corners and boundary; split the remaining 48 points into 6 batches of 8. On the native XY candidate grid, exclude measured points and the scoring hold-out region, so that all schemes use the same selectable region. The selector receives only the observation history and a mask of available positions.
+- Controls include the regular grid, random fill after the same anchors, maximum posterior variance, and a mix of variance and predicted gradient. The gradient is computed only from the predicted mean, with each component normalised within the layer. Add a minimum in-batch spacing or a conditional variance update so that one batch does not cluster. Record the score and reason for each selection.
+- With fixed kernel parameters, a variance ranking may only reflect geometric coverage. Check with random fill, pure variance and gradient ablations whether the actual signal is used. A second stage can test variance reduction weighted by the sensitivity of the potential integral, first checked with synthetic perturbations. Multiplying a whole layer by the same height weight does not change the XY ranking.
+- Equilibrium mode is for debugging the algorithm; formal comparisons must run TipVoxel's dynamic mode continuously. The first version does not optimise Z order, number of layers or dwell time. XY path length is reported separately; the current simulator does not model the full cost of lateral motion.
 
-| 组 | XY 位置 | XY 重建 | 对照目的 |
+## P3 · Joint validation and decision
+
+| Group | XY positions | XY reconstruction | Purpose |
 |---|---|---|---|
-| A | 规则 | 分片线性 | 统一对照 |
-| B | 主动 | 分片线性 | 只改变采样 |
-| C | 规则 | GP | 只改变重建 |
-| D | 主动 | GP | 联合收益 |
+| A | Regular | Piecewise linear | Common control |
+| B | Active | Piecewise linear | Change sampling only |
+| C | Regular | GP | Change reconstruction only |
+| D | Active | GP | Joint gain |
 
-四组统一先 XY 后 Z。A、B 使用同一种三角剖分插值并保留四角覆盖。A/C 和 B/D 分别共享完全相同的测量记录。B 的内部 GP 只用于选择动作。另报原 8×8 双线性基线，区分重建顺序和插值器变更的影响。
+All four groups use XY first, then Z. A and B use the same triangulation interpolation and keep corner coverage. A/C and B/D share exactly the same measurement records respectively. B's internal GP is used only to choose actions. The original 8×8 bilinear baseline is also reported, to separate the effects of reconstruction order and interpolator change.
 
-**评价与防泄漏**
+**Evaluation and leakage prevention**
 
-- 沿用 [空间分块](../src/joint_validation.py) 的选型、校准、测试职责。实验前冻结统一评分位置，防止候选与固定测量的插值支撑覆盖保留点。若新增掩码改变原评分位置，全部对照重新计分。只在选型区调参数；冻结后校准，再一次性汇报测试。旧 CoPc 已被多次研究，结果属于样品内比较。另留独立合成样品检验迁移。
-- 主指标为测试位置全 Z 势能参考 RMSE（meV）。同时报全场误差、0–5 Å 频移 RMSE、力误差、局部残差、采集时间和计算成本。将 GP 信号不确定度与反演后的势能预测带分开，按整条势能曲线校准，报告 95% 目标的实测覆盖及带宽。密集 SJ 结果只作参考。
-- 随机方案预设至少 5 个配对种子，报告逐次结果及离散度。确定性重复只检查复现。若联合方案仅在个别预算有收益，保留分预算候选。只有在独立验证中势能改善、近场与覆盖无明显退化且成本可接受时，才考虑替换默认值。等误差加速比只在确有可比点时报告。
+- Keep the selection, calibration and test roles of the [spatial blocks](../src/joint_validation.py). Freeze the common scoring positions before the experiment, so that the interpolation support of candidates and fixed measurements does not cover held-out points. If a new mask changes the original scoring positions, re-score all controls. Tune parameters only in the selection region; calibrate after freezing, then report the test once. The old CoPc sample has been studied many times, so results are in-sample comparisons. An independent synthetic sample is kept to test transfer.
+- The main metric is the full-Z potential reference RMSE at test positions (meV). Also report full-field error, 0–5 Å frequency-shift RMSE, force error, local residual, acquisition time and compute cost. Keep the GP signal uncertainty separate from the post-inversion potential prediction band, calibrate on whole potential curves, and report the measured coverage and width for the 95 % target. Dense SJ results serve only as reference.
+- Random schemes preset at least 5 paired seeds and report each run and the spread. Deterministic repeats only check reproducibility. If the joint scheme gains only at some budgets, keep per-budget candidates. Replace the default only if, in independent validation, the potential improves, near field and coverage do not clearly degrade and cost is acceptable. Speed-up at equal error is reported only where comparable points exist.
 
-## 工具和交付
+## Tools and deliverables
 
-材料提到的 [GPax](https://github.com/ziatdinovmax/gpax)、[gpCAM](https://github.com/lbl-camera/gpCAM) 与 [multitask-spm](https://github.com/adityaraghavan98/multitask-spm) 先列为候选。实现前核实 Windows/Python 3.12 兼容性、许可、批量选点和 CPU 耗时。每层仅 64 点，可先以现有 NumPy/SciPy 精确 GP 作参照。暂不引入 SLADS、深度网络或离线训练。
+[GPax](https://github.com/ziatdinovmax/gpax), [gpCAM](https://github.com/lbl-camera/gpCAM) and [multitask-spm](https://github.com/adityaraghavan98/multitask-spm), mentioned in the materials, are listed as candidates first. Before implementation, check Windows/Python 3.12 compatibility, licence, batch selection and CPU time. With only 64 points per layer, the existing exact NumPy/SciPy GP can serve as the reference. SLADS, deep networks and offline training are not introduced for now.
 
-每阶段交付可复现实验配置、逐步测量日志、测试、误差与预算曲线及开发记录。
+Each stage delivers a reproducible experiment configuration, step-by-step measurement logs, tests, error and budget curves, and a development log entry.
