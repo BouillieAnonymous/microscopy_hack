@@ -1,4 +1,4 @@
-"""Overview figure for the submission (reports/submission/overview.png).
+"""Overview figure for the submission (reports/overview/overview.png).
 
 Uses the latest drift+noise pipeline run for the maps, one test column with the
 data-only 95 % band, and numbers from the committed report CSVs.
