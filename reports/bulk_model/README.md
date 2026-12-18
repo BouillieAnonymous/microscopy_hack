@@ -1,41 +1,43 @@
-# P16 · 整体针尖背景的物理模型
+# P16 · Physical Model of the Bulk Tip Background
 
-P9 把势能分成尖端分量和"在 XY 上平滑"的整体分量 B(z)。本阶段的问题：B(z) 是否符合宏观针尖的范德华形式？能否给出针尖参数？
+**English** | [中文](README_CN.md)
 
-## 方法（[bulk_model.py](../../src/bulk_model.py)）
+P9 splits the potential into a tip apex component and a bulk component B(z) that is "smooth in XY". Question for this stage: does B(z) follow the van der Waals form of a macroscopic tip? Can tip parameters be given?
 
-数据为 25.6 s 扫描重建，按 P9 分离后取横向平均的 B(z)；用 5 个背景分位数各得到一条曲线，作为参数不确定度的来源。所有模型都按"减去 30 Å 处的值"来写（SJ 目标在远端截断处为 0），间隙取 d = z + z₀，z₀ 为未知的零点偏移。
+## Method ([bulk_model.py](../../src/bulk_model.py))
 
-| 模型 | 形式 |
+The data are the 25.6 s scan reconstruction, separated as in P9, then the laterally averaged B(z) is taken; each of the 5 background quantiles gives one curve, used as the source of parameter uncertainty. All models are written as "subtract the value at 30 Å" (the SJ target is 0 at the far-end cutoff), with gap d = z + z₀, where z₀ is an unknown zero offset.
+
+| Model | Form |
 |---|---|
-| 球（d ≪ R） | −A(1/d − 1/d₃₀)，A = H·R/6 |
-| 完整 Hamaker 球–平面 | −H/6·[R/d + R/(d+2R) + ln(d/(d+2R))]，减去 d₃₀ 处的值 |
-| 球 + 锥 | 球 + K·ln(d/d₃₀) |
-| 指数 | −A(e^(−z/λ) − e^(−30/λ)) |
-| 幂律 | −A(d^(−n) − d₃₀^(−n)) |
+| Sphere (d ≪ R) | −A(1/d − 1/d₃₀), A = H·R/6 |
+| Full Hamaker sphere–plane | −H/6·[R/d + R/(d+2R) + ln(d/(d+2R))], minus the value at d₃₀ |
+| Sphere + cone | sphere + K·ln(d/d₃₀) |
+| Exponential | −A(e^(−z/λ) − e^(−30/λ)) |
+| Power law | −A(d^(−n) − d₃₀^(−n)) |
 
-每个模型拟合两次：一次用 0–30 Å 全范围；一次只用 4–30 Å，再外推到 0–4 Å，检验外推能力。
+Each model is fitted twice: once over the full 0–30 Å range, and once using only 4–30 Å and then extrapolated to 0–4 Å to test extrapolation ability.
 
-## 结果（[models.csv](models.csv)）
+## Results ([models.csv](models.csv))
 
 ![models](bulk_models.png)
 
-| 模型 | 参数个数 | 全范围拟合 RMS | 外推到 0–4 Å 的 RMS | 参数 |
+| Model | Number of parameters | Full-range fit RMS | RMS extrapolated to 0–4 Å | Parameters |
 |---|---:|---:|---:|---|
-| 球 | 2 | 24.6 meV | 2873 meV | A ≈ 3.0×10³ meV·Å，z₀ ≈ 2.9 Å |
-| Hamaker 球 | 3 | 10.3 | 157 | R 落到下限 1 Å，没有物理意义 |
-| 球 + 锥 | 3 | 24.6 | 2873 | 锥项为 0，退化为球 |
-| **指数** | 2 | **4.1** | **25.3** | **A = 847 ± 2 meV，λ = 5.05 ± 0.01 Å** |
-| 幂律 | 3 | 4.9 | 48.9 | n ≈ 6.3、z₀ ≈ 28 Å，实际上在逼近指数形式 |
+| Sphere | 2 | 24.6 meV | 2873 meV | A ≈ 3.0×10³ meV·Å, z₀ ≈ 2.9 Å |
+| Hamaker sphere | 3 | 10.3 | 157 | R falls to the lower bound of 1 Å, no physical meaning |
+| Sphere + cone | 3 | 24.6 | 2873 | cone term is 0, degenerates to the sphere |
+| **Exponential** | 2 | **4.1** | **25.3** | **A = 847 ± 2 meV, λ = 5.05 ± 0.01 Å** |
+| Power law | 3 | 4.9 | 48.9 | n ≈ 6.3, z₀ ≈ 28 Å, effectively approaching the exponential form |
 
-## 结论
+## Conclusions
 
-- **这组数据的整体背景不像宏观针尖的范德华作用。** 1/d 形式的球和锥都拟合得很差，自由幂律会跑向 n ≈ 6、z₀ ≈ 28 Å 这种近似指数的形状。最好的描述是 **B(z) ≈ −847 meV·exp(−z / 5.05 Å)**，误差 4 meV，相对 −868 meV 的幅度只有 0.5%；在 5 个背景选择下参数几乎不变。
-- 解读：5 Å 的衰减长度说明，横向平滑的那部分主要来自针尖末端纳米尺度的部分与基底之间的作用，而不是宏观针尖。另一种可能是原始数据在整理时已扣掉了真正的长程背景。仅凭这组数据，两者无法区分。
-- **对 30 Å 远端截断的量化**：按指数模型，30 Å 之外还剩 847·e^(−30/5.05) ≈ **2.2 meV**。也就是说，以 30 Å 为零点得到的绝对势能，整体约偏浅 2 meV。另外，30 Å 以外的 Δf 尾巴还会通过 SJ 积分核影响 0–30 Å 内的势能本身，这一项更大（CoPc 上 Z = 0 处约 17 meV），见 [P13](../synthetic/README.md)。这与 [远场研究](../tail/README.md) 中"30 Å 之后的外推对绝对势能影响显著"的结论一致，这里给出了具体数值。
-- 外推能力有限：只用 4–30 Å 拟合时，指数模型在 0–4 Å 的误差是 25 meV。所以近表面的整体背景仍应由 P9 的横向分离直接得到，而不是靠模型外推。
+- **The bulk background of this dataset does not look like the van der Waals interaction of a macroscopic tip.** The 1/d forms, sphere and cone, both fit poorly, and the free power law runs off to a near-exponential shape with n ≈ 6 and z₀ ≈ 28 Å. The best description is **B(z) ≈ −847 meV·exp(−z / 5.05 Å)**, with an error of 4 meV, only 0.5% of the −868 meV amplitude; the parameters barely change across the 5 background selections.
+- Interpretation: a decay length of 5 Å indicates that the laterally smooth part comes mainly from the interaction between the nanoscale end of the tip and the substrate, not from the macroscopic tip. Another possibility is that the true long-range background had already been subtracted when the raw data were prepared. From this dataset alone, the two cannot be distinguished.
+- **Quantifying the 30 Å far-end cutoff**: under the exponential model, what remains beyond 30 Å is 847·e^(−30/5.05) ≈ **2.2 meV**. That is, the absolute potential with zero set at 30 Å is overall about 2 meV too shallow. In addition, the Δf tail beyond 30 Å also affects the potential itself within 0–30 Å through the SJ integral kernel, and this term is larger (about 17 meV at Z = 0 on CoPc); see [P13](../synthetic/README.md). This agrees with the conclusion of the [far-field study](../tail/README.md) that "extrapolation beyond 30 Å significantly affects the absolute potential"; here a concrete number is given.
+- Extrapolation ability is limited: when fitting only 4–30 Å, the exponential model's error at 0–4 Å is 25 meV. So the near-surface bulk background should still come directly from the P9 lateral separation, not from model extrapolation.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/prescan.py

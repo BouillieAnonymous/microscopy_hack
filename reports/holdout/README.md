@@ -1,58 +1,60 @@
-# P19 · 在所有噪声水平下都可信、且不用真值的置信带
+# P19 · A confidence band that is trustworthy at all noise levels and uses no ground truth
 
-## 问题
+**English** | [中文](README_CN.md)
 
-P14 的自校准置信带不用真值，但只在中等噪声下可靠：
+## Problem
 
-- 无噪声时整条曲线覆盖率为 0%；
-- 0.05 Hz 噪声时过宽，带宽是实际误差的 4–8 倍；
-- P18 的长度下限能在大噪声时把带缩窄一半，但 0.01 Hz 时又会变得过度自信。
+The self-calibrated confidence band of P14 uses no ground truth, but it is reliable only at moderate noise:
 
-## 排查过程
+- With no noise, the coverage of the whole curve is 0%;
+- At 0.05 Hz noise it is too wide, with a width 4–8 times the actual error;
+- The length floor of P18 can halve the band at high noise, but at 0.01 Hz it becomes overconfident.
 
-1. **在稀疏网格上留出部分实测列来校准**：每个已测位置都有一条完整的 Δf 曲线，可以反演成"观测势能"。留出 1/4 的位置，用其余位置重建，再看留出的观测曲线落在带内的比例。结果太保守，带宽为实际误差的 10–50 倍。原因是观测曲线本身带读数噪声，经积分后被放大。**放弃。**
-2. **无噪声时覆盖率为 0% 的原因**：按高度分段统计后发现，Z < 15 Å 时带的覆盖率约为 93%（例如 0–1 Å 处实际误差 1.35 meV，半宽 3.1 meV），失败**全部出在 15–30 Å**。那里实际误差只有 0.007–0.04 meV，带却几乎缩到 0。缺的是"层与层之间沿 Z 插值"的误差，GP 完全没有考虑这一项。
+## Investigation
 
-## 方法（`confidence.robust_band`）
+1. **Calibrate by holding out some of the measured columns on a sparse grid**: every measured position has a complete Δf curve, which can be inverted into an "observed potential". Hold out 1/4 of the positions, reconstruct from the rest, and check the fraction of held-out observed curves that fall inside the band. The result was too conservative, with a width 10–50 times the actual error. The reason is that the observed curves carry read noise, which is amplified by the integration. **Abandoned.**
+2. **Why coverage was 0% with no noise**: binning by height showed that for Z < 15 Å the band coverage is about 93% (for example at 0–1 Å the actual error is 1.35 meV and the half-width 3.1 meV), and the failures **all occur at 15–30 Å**. There the actual error is only 0.007–0.04 meV, yet the band shrinks almost to 0. What is missing is the error from interpolating along Z between layers, which the GP does not account for at all.
 
-置信带由三部分组成，全程不使用参考数据：
+## Method (`confidence.robust_band`)
 
-1. **横向 GP 加长度下限 l ≥ z**（P18 的物理约束）：高处的信号横向变化不会快于高度本身。
-2. **P14 的跨层相关蒙特卡洛**：用各层留一法残差估计层间误差相关，再把它传播到 U。
-3. **Z 插值项**：同一组读数分别用 PCHIP 和线性插值连成曲线，各自反演，两者之差作为 Z 插值误差的估计，与前两项平方相加。
+The confidence band has three parts, and no reference data are used anywhere:
 
-## 结果（[holdout.csv](holdout.csv)）
+1. **Lateral GP with a length floor l ≥ z** (the physical constraint from P18): the signal at height does not vary laterally faster than the height itself.
+2. **The cross-layer correlated Monte Carlo of P14**: estimate the inter-layer error correlation from the per-layer leave-one-out residuals, then propagate it to U.
+3. **Z interpolation term**: connect the same readings into curves using PCHIP and linear interpolation separately, invert each, and take the difference between the two as an estimate of the Z interpolation error, added in quadrature to the first two terms.
 
-CoPc 测试区 451 列，10 次扫描，以平滑参考检验整条曲线 95% 带的覆盖率：
+## Results ([holdout.csv](holdout.csv))
 
-| 噪声 | P14（原自校准带） | **P19b（本方法）** | P19b 半宽 | 实际误差 |
+CoPc test region, 451 columns, 10 scans, checking the coverage of the 95% band over the whole curve against the smoothed reference:
+
+| Noise | P14 (original self-calibrated band) | **P19b (this method)** | P19b half-width | Actual error |
 |---:|---|---|---:|---:|
-| 0 | 0%，0% | **100%，100%** | 3.07，3.11 meV | 0.57，0.79 |
-| 0.01 Hz | 92%，86%，98%，99% | **100%（4/4）** | 3.14–3.25 | 0.67–0.93 |
-| 0.05 Hz | 100%（4/4），半宽约 6.1–6.6 | **100%（4/4）** | 4.32–5.16 | 0.77–1.57 |
+| 0 | 0%, 0% | **100%, 100%** | 3.07, 3.11 meV | 0.57, 0.79 |
+| 0.01 Hz | 92%, 86%, 98%, 99% | **100% (4/4)** | 3.14–3.25 | 0.67–0.93 |
+| 0.05 Hz | 100% (4/4), half-width about 6.1–6.6 | **100% (4/4)** | 4.32–5.16 | 0.77–1.57 |
 
-**合成样品（真值已知，独立验证）**：
+**Synthetic sample (ground truth known, independent validation)**:
 
-| 情形 | 实际误差 | 逐点覆盖率 | 整条曲线覆盖率 | 半宽 |
+| Case | Actual error | Pointwise coverage | Whole-curve coverage | Half-width |
 |---|---:|---:|---:|---:|
-| 25.6 s，无噪声 | 0.12 | 100% | 100% | 3.30 |
-| 25.6 s，0.01 Hz | 0.54 | 100% | 100% | 3.40 |
-| 12.8 s，0.01 Hz | 0.67 | 100% | 100% | 3.50 |
-| 25.6 s，0.05 Hz | 1.49 | 100% | 100% | 4.52 |
+| 25.6 s, no noise | 0.12 | 100% | 100% | 3.30 |
+| 25.6 s, 0.01 Hz | 0.54 | 100% | 100% | 3.40 |
+| 12.8 s, 0.01 Hz | 0.67 | 100% | 100% | 3.50 |
+| 25.6 s, 0.05 Hz | 1.49 | 100% | 100% | 4.52 |
 
-端到端流程（25.6 s，漂移 0.01 Å/s，噪声 0.01 Hz）：整条曲线覆盖率 100%，半宽 3.05 meV。
+End-to-end pipeline (25.6 s, drift 0.01 Å/s, noise 0.01 Hz): whole-curve coverage 100%, half-width 3.05 meV.
 
-## 结论
+## Conclusions
 
-- **统计置信度这一项完成了**：一种方法、不用真值，在无噪声、0.01 Hz、0.05 Hz 三种情形以及两个不同样品上，95% 整条曲线带全部覆盖。我们可以说"势能整条曲线以 95% 置信度落在 ±3–5 meV 之内"。
-- **代价是偏保守**：半宽为实际误差的 3–7 倍，主要来自 Z 插值项（PCHIP 与线性之差高估了 PCHIP 的误差）。这是有意的取舍：在没有真值的情况下，宁可宽也不说谎。
-- `pipeline.py` 的评估输出中新增 `robust_band_test`。
+- **The statistical confidence item is done**: one method, using no ground truth, whose 95% whole-curve band covers in all cases, at no noise, 0.01 Hz and 0.05 Hz, and on two different samples. We can say that "the whole potential curve lies within ±3–5 meV with 95% confidence".
+- **The cost is being conservative**: the half-width is 3–7 times the actual error, mainly from the Z interpolation term (the difference between PCHIP and linear overestimates the error of PCHIP). This is a deliberate trade-off: without ground truth, better wide than dishonest.
+- `robust_band_test` is added to the evaluation output of `pipeline.py`.
 
-## 附：代入按精度停机（只做观察，未改 P15）
+## Appendix: plugging into accuracy-based stopping (observation only, P15 unchanged)
 
-用 P15 已有的多轮扫描数据重新计算：16 层，网格为 33×33 时，3 次扫描的覆盖率都是 100%；17×17 时为 88%、99%、100%，半宽 3.1–5.7 meV。**但在最粗的 9×9 网格上，有一次扫描失效**（0.01 Hz、种子 1：实际误差 1.88 meV，半宽 3.6 meV，覆盖率只有 3%）。所以这个带在每层约 16×16 以上才基本可靠；以 4 meV 为目标时，停机前应至少扫到 17×17。这一条也给出了按精度停机的建议最低网格。
+Recomputing from the existing multi-round scan data of P15: with 16 layers, on a 33×33 grid the coverage is 100% for all 3 scans; on 17×17 it is 88%, 99%, 100%, with half-widths of 3.1–5.7 meV. **But on the coarsest 9×9 grid, one scan fails** (0.01 Hz, seed 1: actual error 1.88 meV, half-width 3.6 meV, coverage only 3%). So the band is basically reliable only at about 16×16 per layer or more; with a 4 meV target, scanning should reach at least 17×17 before stopping. This also gives a suggested minimum grid for accuracy-based stopping.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/holdout_study.py

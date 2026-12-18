@@ -1,31 +1,33 @@
-# 有限远端与外推敏感性
+# Finite far end and extrapolation sensitivity
 
-基线在最大相对高度处把力和势能设为零。这里固定 Sader–Jarvis 算法，比较保持截断、指数外推及幂律外推。外推只用于边界敏感性分析，所有新增点均为假设值，不能算进观测数量。
+**English** | [中文](README_CN.md)
 
-## 方法
+The baseline sets the force and potential to zero at the maximum relative height. Here the Sader–Jarvis algorithm is fixed, and keeping the truncation, exponential extrapolation and power-law extrapolation are compared. Extrapolation is used only for boundary sensitivity analysis; all added points are assumed values and must not be counted in the number of observations.
 
-在最后 20% 等间距频移样本（至少 3 点）上，用 log|Δf| 对 z 做线性拟合，记斜率的相反数为 s。相对末端距离为 d 时，指数模型将末值乘 exp(−sd)，幂律模型乘 (1+sd/3)⁻³。两种模型都从末值连续延伸两个原始窗口宽度，然后在新远端截断，反演后只返回原始区间。在尾段变号或出现零、末值不超过全曲线峰值的 10⁻¹²，或拟合衰减率不超过窗口宽度倒数时，回退到原截断。带噪或存在基线偏置时即使通过检查仍可能外推失真。建议分批处理，外推使曲线长度约增至三倍。
+## Method
 
-## 合成真值
+On the last 20% of equally spaced frequency shift samples (at least 3 points), log|Δf| is fitted linearly against z, and the negative of the slope is denoted s. For a relative distance d from the end, the exponential model multiplies the final value by exp(−sd), and the power-law model by (1+sd/3)⁻³. Both models extend continuously from the final value by two original window widths, then truncate at the new far end; after inversion only the original interval is returned. If the tail changes sign or contains zeros, if the final value does not exceed 10⁻¹² of the whole-curve peak, or if the fitted decay rate does not exceed the inverse of the window width, it falls back to the original truncation. With noise or baseline offset, the extrapolation may still be distorted even if the checks pass. It is recommended to process in batches, since extrapolation increases the curve length to about three times.
 
-[27 组对照](synthetic.csv) 使用 z 以 Å 计，力以 pN 计。短程力为 −100 exp(−z)，混合力另加 −20 exp(−z/6)，代数尾力为 −100/(1+z/4)²。真势能由力积分至无穷远获得。独立用 256 个相位中点求第一谐波产生无噪声频移，振幅 40 pm，刚度 2080 N/m，共振频率 28520 Hz，Z 步长 0.01 Å。以下只汇报 0–5 Å 近场势能 RMSE，单位 meV。
+## Synthetic ground truth
 
-| 模型 | 截止 Å | 原截断 | 指数 | 幂律 |
+The [27 comparisons](synthetic.csv) use z in Å and force in pN. The short-range force is −100 exp(−z), the mixed force adds −20 exp(−z/6), and the algebraic tail force is −100/(1+z/4)². The true potential is obtained by integrating the force to infinity. The noise-free frequency shift is generated independently from the first harmonic at 256 phase midpoints, with amplitude 40 pm, stiffness 2080 N/m, resonance frequency 28520 Hz and Z step 0.01 Å. Only the 0–5 Å near-field potential RMSE is reported below, in meV.
+
+| Model | Cutoff Å | Original truncation | Exponential | Power law |
 |---|---:|---:|---:|---:|
-| 短程 | 30 | 0.899 | 0.899 | 0.899 |
-| 混合 | 20 | 11.437 | 1.545 | 4.321 |
-| 混合 | 30 | 4.073 | 1.516 | 0.932 |
-| 代数尾 | 30 | 54.762 | 35.073 | 25.197 |
+| Short-range | 30 | 0.899 | 0.899 | 0.899 |
+| Mixed | 20 | 11.437 | 1.545 | 4.321 |
+| Mixed | 30 | 4.073 | 1.516 | 0.932 |
+| Algebraic tail | 30 | 54.762 | 35.073 | 25.197 |
 
-外推减轻了长程截断误差，但残差仍包含反演近似、尾模型失配及有限延伸长度的影响。各模型的排名还可能因误差抵消而改变。
+Extrapolation reduces the long-range truncation error, but the residual still contains the effects of the inversion approximation, tail model mismatch and the finite extension length. The ranking of the models may also change because of error cancellation.
 
-## CoPc 边界敏感性
+## CoPc boundary sensitivity
 
-[9 组对照](copc.csv) 使用原生 XY 索引 0、50、100、149、199 的 25 条平衡剖面。相对 30 Å 原截断，30 Å 指数与幂律外推使近场势能变化的 RMS 分别达到 13.008 和 21.554 meV。每个高度减去 XY 均值后只剩 0.174 和 0.286 meV。主变化呈横向共享背景，同时随高度变化。10、20 Å 截断用于模拟缺失高 Z 数据。CSV 的 mean_U0_meV 是 z=0 下 25 条曲线的均值。
+The [9 comparisons](copc.csv) use 25 equilibrium profiles at native XY indices 0, 50, 100, 149, 199. Relative to the original 30 Å truncation, the 30 Å exponential and power-law extrapolations change the near-field potential with RMS of 13.008 and 21.554 meV respectively. After subtracting the XY mean at each height, only 0.174 and 0.286 meV remain. The main change is a laterally shared background that also varies with height. Truncations at 10 and 20 Å are used to simulate missing high-Z data. The mean_U0_meV in the CSV is the mean of the 25 curves at z=0.
 
-这些数值衡量对边界的依赖，不提供绝对势能真值。建议仍按同一截断模型比较采样策略，并单列外推敏感性。不要混用外推预测与未外推参考进行精度排名。
+These values measure the dependence on the boundary and do not provide the absolute potential truth. It is recommended to keep comparing sampling strategies under the same truncation model, and to list the extrapolation sensitivity separately. Do not mix extrapolated predictions with an unextrapolated reference in precision rankings.
 
-在根目录运行
+Run from the root directory
 
 ~~~powershell
 .venv/Scripts/python.exe src/tail_study.py

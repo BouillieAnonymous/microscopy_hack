@@ -1,42 +1,44 @@
-# CoPc 固定采样回放 · P0 / P1
+# CoPc fixed-sampling replay · P0 / P1
 
-保留逐层经典基线。等向 GP 在三档预算都改善近表面频移，但势能收益不稳定。仅测一个样品，未做主动选点，不能推断节省了多少扫描时间。
+**English** | [中文](README_CN.md)
 
-## P0 路径
+The per-layer classic baseline is kept. The isotropic GP improves the near-surface frequency shift at all three budgets, but the potential gain is not stable. Only one sample was tested and no active point selection was done, so no inference can be made about how much scan time is saved.
 
-每次从最高层初始化一次，8×8×16 个位置固定，单点停留 12.5、25、50 ms。逐点核对坐标和累计时间。表中为测试域势能参考 RMSE（meV）。
+## P0 routes
 
-| 路径 | Z 总路程 Å | 12.8 s | 25.6 s | 51.2 s |
+Each run is initialised once from the top layer. The 8×8×16 positions are fixed, with a single-point dwell of 12.5, 25 or 50 ms. Coordinates and cumulative time are checked point by point. The table gives the potential reference RMSE (meV) on the test domain.
+
+| Route | Total Z travel Å | 12.8 s | 25.6 s | 51.2 s |
 |---|---:|---:|---:|---:|
-| 逐层蛇形 | 30 | 7.375 | 5.570 | 5.323 |
-| 逐柱下降 | 3810 | 1526.58 | 312.05 | 17.064 |
-| 相邻柱交替 | 1920 | 124.34 | 28.84 | 8.055 |
+| Layer-by-layer serpentine | 30 | 7.375 | 5.570 | 5.323 |
+| Column-by-column descent | 3810 | 1526.58 | 312.05 | 17.064 |
+| Alternating adjacent columns | 1920 | 124.34 | 28.84 | 8.055 |
 
-逐层结果复现经典提交 3dc38eb。逐柱下降每次回到高处，25.6 秒换柱首点误差达 1.377 Hz。交替方向减少回程，仍未追平逐层。[路径明细](routes.csv)
+The layer-by-layer result reproduces classic commit 3dc38eb. Column-by-column descent returns to the top each time, and at 25.6 s the error of the first point after a column change reaches 1.377 Hz. Alternating directions reduces the return trips but still does not catch up with layer-by-layer. [Route details](routes.csv)
 
-## P1 重建
+## P1 reconstruction
 
-![测试域误差曲线](comparison.png)
+![Test-domain error curves](comparison.png)
 
-固定逐层读数。经典锚点先沿 Z 做 PCHIP 再做 XY 双线性插值。其余方法先做 XY 重建再做 PCHIP，包括双线性、三角形线性、逐层 Matérn 3/2 GP（等向、各向异性、稳健边界平面加各向异性）。GP 只使用已测位置及频移拟合。统一用 Sader–Jarvis 反演，以 30 Å 为零点。势能参考来自稠密数据的同法反演，不能视作独立物理真值。
+Layer readings are fixed. The classic anchor does PCHIP along Z first and then XY bilinear interpolation. The other methods do XY reconstruction first and then PCHIP, including bilinear, triangle-linear, and per-layer Matérn 3/2 GP (isotropic, anisotropic, robust boundary plane plus anisotropic). The GP uses only measured positions and frequency-shift fitting. Sader–Jarvis inversion is used throughout, with zero at 30 Å. The potential reference comes from inverting the dense data with the same method and cannot be regarded as independent physical ground truth.
 
-沿用联合评估的空间划分，剔除采样点及邻域，验证、校准、测试分别为 528、465、451 个 XY 位置。下表为测试域 RMSE，近表面取 Z ≤ 5 Å。
+The spatial split of the joint evaluation is retained, excluding sampled points and their neighbourhoods; validation, calibration and test have 528, 465 and 451 XY positions respectively. The table below gives the test-domain RMSE, with near surface taken as Z ≤ 5 Å.
 
-| 预算 | 经典势能 meV | 等向 GP 势能 meV | 经典频移 Hz | 等向 GP 频移 Hz |
+| Budget | Classic potential meV | Isotropic GP potential meV | Classic frequency shift Hz | Isotropic GP frequency shift Hz |
 |---|---:|---:|---:|---:|
 | 12.8 s | 7.375 | 7.187 | 0.361 | 0.341 |
 | 25.6 s | 5.570 | 5.594 | 0.275 | 0.243 |
 | 51.2 s | 5.323 | 5.304 | 0.238 | 0.203 |
 
-**25.6 秒全场复核**覆盖 200×200×3001 网格，包含采样位置。经典与等向 GP 的全场频移误差分别为 0.1109 和 0.0988 Hz，近表面为 0.2703 和 0.2405 Hz，势能为 5.349 和 5.359 meV。同顺序的双线性势能为 5.362 meV。插值顺序足以影响这组微小差异的方向。[全场结果](full25.csv)
+The **25.6 s full-field check** covers a 200×200×3001 grid, including the sampled positions. The full-field frequency shift errors of the classic method and the isotropic GP are 0.1109 and 0.0988 Hz, near-surface 0.2703 and 0.2405 Hz, and potential 5.349 and 5.359 meV. The bilinear potential in the same order is 5.362 meV. The interpolation order is enough to affect the direction of these small differences. [Full-field results](full25.csv)
 
-**不确定度**。等向 GP 原始 95% 频移区间在三个预算的测试覆盖率为 57.3%、68.3%、77.1%。25.6 秒下，逐层预测标准差与绝对误差的 Spearman 相关系数中位数仅 0.016。暂不建议直接按方差选点。另用校准集得到的势能整条曲线覆盖率为 92.5%（25.6 秒），两种区间衡量不同对象。
+**Uncertainty**. The test coverage of the raw 95% frequency-shift interval of the isotropic GP at the three budgets is 57.3%, 68.3% and 77.1%. At 25.6 s, the median Spearman correlation between per-layer predictive standard deviation and absolute error is only 0.016. Selecting points directly by variance is not recommended for now. Separately, the whole-curve coverage of the potential obtained from the calibration set is 92.5% (25.6 s); the two intervals measure different things.
 
-[全部方法和校准结果](replay.csv) · [逐层核参数](kernels.csv) · [逐层不确定度](uncertainty.csv)
+[All methods and calibration results](replay.csv) · [Per-layer kernel parameters](kernels.csv) · [Per-layer uncertainty](uncertainty.csv)
 
-## 复现
+## Reproduction
 
-在仓库根目录使用现有数据和虚拟环境运行。回放会自动生成或复用路径缓存。
+Run from the repository root using the existing data and virtual environment. The replay automatically generates or reuses the route cache.
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'
@@ -45,4 +47,4 @@ $env:OPENBLAS_NUM_THREADS='1'
 .venv/Scripts/python.exe src/gp_audit.py
 ~~~
 
-46 项测试通过。缓存回放两次 replay.csv 哈希相同。25.6 秒档本机单次重建及评分耗时约 0.56 秒（经典）和 0.59 秒（等向 GP），不含采集和全场复核。模拟预算仅计停留时间。
+46 tests pass. Replaying from cache twice gives the same replay.csv hash. At the 25.6 s budget, a single reconstruction and scoring takes about 0.56 s (classic) and 0.59 s (isotropic GP) on this machine, excluding acquisition and the full-field check. The simulated budget counts only dwell time.

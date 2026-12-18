@@ -1,28 +1,30 @@
-# P14 · 不用真值的自校准置信度
+# P14 · Self-calibrated confidence without ground truth
 
-P11 的置信带要在验证区借助平滑参考拟合缩放系数。真实实验没有参考，所以本阶段尝试只用已测数据来校准置信带。这也是"按精度停机"（P15）的前提。
+**English** | [中文](README_CN.md)
 
-## 诊断：误差条为什么偏窄
+The P11 confidence band needs a scale factor fitted on a validation region against the smoothed reference. Real experiments have no reference, so this stage tries to calibrate the confidence band using only the measured data. This is also a prerequisite for "stop on precision" (P15).
 
-在 25.6 s 无噪声的扫描上，用测试列逐层比较 GP 预测与平滑真值：
+## Diagnosis: why the error bars are too narrow
 
-- **每层的 GP 标准差基本准确**：标准化误差的 RMS 在 0.75 到 1.6 之间。只有 30 Å 顶层偏离（12.8），但那里的绝对误差只有 3×10⁻⁷ Hz。
-- **相邻远场层的误差高度相关**：8 Å 以上相邻层的误差相关系数为 0.84–1.00。SJ 反演会把这些误差同向累加；而 P11 的蒙特卡洛假设各层独立，所以势能误差条窄了约 4 倍。
-- 有 0.05 Hz 噪声时，远场的相关性降到 0.25–0.88，但 GP 又高估了远场的不确定度（标准化误差只有 0.2–0.4）。
+On the noise-free 25.6 s scan, the GP prediction was compared with the smoothed truth layer by layer on the test columns:
 
-## 方法（[confidence.py](../../src/confidence.py)）
+- **The GP standard deviation of each layer is basically accurate**: the RMS of the standardised error is between 0.75 and 1.6. Only the 30 Å top layer deviates (12.8), but the absolute error there is only 3×10⁻⁷ Hz.
+- **Errors of adjacent far-field layers are highly correlated**: above 8 Å the correlation coefficient of the errors between adjacent layers is 0.84–1.00. The SJ inversion accumulates these errors in the same direction, whereas the P11 Monte Carlo assumes independent layers, so the potential error bars were about 4 times too narrow.
+- With 0.05 Hz noise, the far-field correlation drops to 0.25–0.88, but the GP then overestimates the far-field uncertainty (standardised error only 0.2–0.4).
 
-1. 每层在已测点上用闭式公式做 GP 留一法（LOO），得到标准化残差。
-2. 用各层残差计算跨层相关矩阵 R，向单位阵收缩 5%。另一种做法是对整条残差向量做自助法重抽样，结果几乎相同。
-3. 按 R 做相关的蒙特卡洛：每次抽样都经过 PCHIP 和 SJ 得到 U，取标准差作为逐点误差条；整条曲线的倍数直接从抽样本身取 95% 分位数。
+## Method ([confidence.py](../../src/confidence.py))
 
-全过程不使用任何参考数据。
+1. For each layer, a closed-form GP leave-one-out (LOO) on the measured points gives the standardised residuals.
+2. The residuals of all layers give the cross-layer correlation matrix R, shrunk 5% towards the identity. An alternative is to bootstrap-resample the whole residual vector; the results are almost identical.
+3. Correlated Monte Carlo according to R: each sample goes through PCHIP and SJ to give U, and the standard deviation is taken as the pointwise error bar; the whole-curve multiplier is taken directly from the 95% quantile of the samples themselves.
 
-## 结果（[selfcal.csv](selfcal.csv)）
+No reference data are used anywhere in the process.
 
-测试区 451 列，以平滑参考检验覆盖率；"半宽"指整条曲线带的平均半宽。
+## Results ([selfcal.csv](selfcal.csv))
 
-| 预算 | 噪声 | 种子 | 独立层：逐点 / 整条 | **LOO 相关：逐点 / 整条** | 半宽 | 实际误差 |
+451 test columns, coverage checked against the smoothed reference; "half-width" is the mean half-width of the whole-curve band.
+
+| Budget | Noise | Seed | Independent layers: pointwise / whole curve | **LOO correlated: pointwise / whole curve** | Half-width | Actual error |
 |---:|---:|---:|---:|---:|---:|---:|
 | 25.6 | 0 | – | 41% / 0% | 65% / 0% | 0.66 | 0.58 |
 | 25.6 | 0.01 | 0 | 96% / 83% | **98% / 92%** | 1.35 | 0.77 |
@@ -35,16 +37,16 @@ P11 的置信带要在验证区借助平滑参考拟合缩放系数。真实实�
 | 12.8 | 0.05 | 0 | 100% / 100% | 100% / 100% | 6.45 | 1.30 |
 | 12.8 | 0.05 | 1 | 100% / 100% | 100% / 100% | 6.58 | 0.85 |
 
-## 结论
+## Conclusions
 
-- **有真实读数噪声（0.01 Hz）时，自校准置信带可用**：不借助任何真值，逐点覆盖率为 95–99%，整条曲线覆盖率为 86–99%；考虑层间相关性后比独立假设更好。
-- **噪声较大（0.05 Hz）时偏保守**：整条曲线带的半宽约为实际 RMSE 的 4–8 倍（四组分别为 6.3、3.7、5.0、7.7 倍）。原因是远场的噪声占主导，GP 高估了平滑部分的不确定度。用这个带做停机判断是安全的，但会多扫。
-- **完全无噪声时偏窄**：LOO 残差在远场主要反映像素纹理，纹理在相隔 1–4 Å 的层间相关性弱；而相对平滑参考的误差主要是对分子平滑形状的插值误差，它在相邻层间几乎一致。另外试过用重建图案本身的跨层相关来补救，逐点覆盖率反而降到 53%，没有采用。
-- 真实仪器总有读数噪声，无噪声情形其实不现实。结合 P11：如果有一块已知参考区域，可以像 P11 那样拟合缩放系数，测试覆盖率为 93–95%；如果没有，就用本方法，它在现实噪声下可靠，在大噪声下偏保守。
+- **With realistic read noise (0.01 Hz), the self-calibrated confidence band is usable**: without any ground truth, pointwise coverage is 95–99% and whole-curve coverage is 86–99%; accounting for inter-layer correlation is better than the independence assumption.
+- **With larger noise (0.05 Hz) it is conservative**: the half-width of the whole-curve band is about 4–8 times the actual RMSE (6.3, 3.7, 5.0 and 7.7 times for the four cases). The reason is that noise dominates the far field and the GP overestimates the uncertainty of the smooth part. Using this band for stopping decisions is safe, but it leads to extra scanning.
+- **With no noise at all it is too narrow**: the LOO residuals in the far field mainly reflect pixel texture, which is weakly correlated between layers 1–4 Å apart; the error relative to the smoothed reference, however, is mainly the interpolation error of the smooth shape of the molecule, which is almost identical between adjacent layers. A remedy using the cross-layer correlation of the reconstructed pattern itself was also tried; pointwise coverage dropped to 53% instead, so it was not adopted.
+- Real instruments always have read noise, so the noise-free case is in fact unrealistic. Combined with P11: if a known reference region is available, the scale factor can be fitted as in P11, with test coverage of 93–95%; if not, use this method, which is reliable at realistic noise and conservative at large noise.
 
-## 复现
+## Reproduction
 
 ~~~powershell
-.venv/Scripts/python.exe src/alloc_study.py      # 生成所需的均匀扫描（已缓存）
+.venv/Scripts/python.exe src/alloc_study.py      # generate the required uniform scans (cached)
 .venv/Scripts/python.exe src/confidence_selfcal.py
 ~~~

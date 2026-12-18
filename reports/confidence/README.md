@@ -1,22 +1,24 @@
-# 全 Z 势能预测带
+# Full-Z Potential Prediction Band
 
-固定一个横向位置，将 3001 个高度上的最大绝对势能误差作为一个分数。对 n 条校准曲线取第 ceil((n+1) × (1−α)) 小的分数 r。新曲线各高度使用预测值 ± r。该分割共形方法针对整条新曲线同时落入带内的边际概率；要求校准和新曲线分数可交换。它不保证每个位置的条件覆盖，也不保证整张图同时被覆盖。若校准曲线太少以至于指定阶数大于 n，函数报错。
+**English** | [中文](README_CN.md)
 
-## 结果
+Fix a lateral position and take the maximum absolute potential error over the 3001 heights as a single score. Over n calibration curves, take the ceil((n+1) × (1−α))-th smallest score r. For a new curve, use the prediction ± r at every height. This split conformal method targets the marginal probability that an entire new curve falls inside the band simultaneously; it requires the calibration and new-curve scores to be exchangeable. It does not guarantee conditional coverage at each position, nor simultaneous coverage of the whole map. If there are so few calibration curves that the specified order exceeds n, the function raises an error.
 
-[两档名义覆盖率和实测数据](bands.csv)。宽度为上下界之差，单位 meV，逐点统计包含全部高度。校准半宽不包含测试参考数据。
+## Results
 
-| 95% 目标 | 校准 / 测试曲线 | 整条覆盖 | 逐点覆盖 | 全宽 |
+[Two nominal coverage levels and measured data](bands.csv). Width is the difference between upper and lower bounds, in meV, and pointwise statistics include all heights. The calibrated half-width does not include the test reference data.
+
+| 95% target | Calibration / test curves | Whole-curve coverage | Pointwise coverage | Full width |
 |---|---:|---:|---:|---:|
-| 独立合成指数势 | 512 / 512 | 94.53% | 99.84% | 19.72 |
-| CoPc 动态 PCHIP | 648 / 648 | 96.14% | 99.80% | 62.99 |
-| CoPc 动态 Akima | 648 / 648 | 95.83% | 99.78% | 61.09 |
+| Independent synthetic exponential potential | 512 / 512 | 94.53% | 99.84% | 19.72 |
+| CoPc dynamic PCHIP | 648 / 648 | 96.14% | 99.80% | 62.99 |
+| CoPc dynamic Akima | 648 / 648 | 95.83% | 99.78% | 61.09 |
 
-- 合成模型使用独立指数力，衰减长度均匀分布于 0.5–2 Å，初始吸引力幅度 50–150 pN。频移使用解析贝塞尔函数模型并加 0.04 Hz 独立高斯白噪声，再用 SJ 反演，与解析真势能比较。种子 2026。没有模拟采样或空间重建，单次测试覆盖率允许随机波动。
-- CoPc 使用同一组 1024 点 51.2 s 动态采样，8×8×16、二次 Z、XY 双线性、SJ 反演。原 XY 图分为 10×10 块，每块 20×20 像素。每四像素抽样并舍弃边缘缓冲区以及接近采样坐标的行列。种子 42 将 50 块给校准、50 块给测试，两者不重合。分数与完整平衡场反演参考比较，不能验证真实物理势能。空间相关性、先前算法筛选及共享同一分子限制了可交换性，因此仅报告经验覆盖。使用这些带需要可用的参考校准曲线，不能把校准当作免费在线测量。
-- 逐点覆盖率高于整曲线覆盖率，常宽带在远端较保守。当前数据不足以判定跨样品覆盖，不能将这里的带移植到不同预算或仪器条件。
+- The synthetic model uses independent exponential forces, with decay length uniformly distributed over 0.5–2 Å and initial attractive force amplitude 50–150 pN. The frequency shift uses an analytic Bessel function model with 0.04 Hz independent Gaussian white noise added, then SJ inversion, compared with the analytic true potential. Seed 2026. No sampling or spatial reconstruction is simulated, and the coverage of a single test is allowed to fluctuate randomly.
+- CoPc uses the same 1024-point 51.2 s dynamic sampling, 8×8×16, quadratic Z, XY bilinear, SJ inversion. The original XY map is divided into 10×10 blocks, each 20×20 pixels. Every fourth pixel is sampled, and edge buffer zones and rows and columns close to sampled coordinates are discarded. Seed 42 assigns 50 blocks to calibration and 50 blocks to test, with no overlap. Scores are compared with the full equilibrium-field inversion reference, which cannot validate the true physical potential. Spatial correlation, prior algorithm screening and sharing the same molecule limit exchangeability, so only empirical coverage is reported. Using these bands requires usable reference calibration curves; calibration cannot be treated as a free online measurement.
+- Pointwise coverage is higher than whole-curve coverage, and the constant-width band is conservative in the far field. The current data are insufficient to judge cross-sample coverage, and the bands here must not be transplanted to different budgets or instrument conditions.
 
-## 重跑
+## Rerun
 
 ~~~powershell
 .venv/Scripts/python.exe src/score1024.py
@@ -24,4 +26,4 @@
 .venv/Scripts/python.exe -m unittest test_confidence_study
 ~~~
 
-第一行用于缺少匹配的参考场和动态测量缓存时。接口 calibrate(pred, truth, alpha=.05) 输入二维数组并返回同单位的半宽。evaluate(pred, truth, radius) 返回 profile_coverage、point_coverage 和 width。
+The first line is for when the matching reference field and dynamic measurement cache are missing. The interface calibrate(pred, truth, alpha=.05) takes 2D arrays and returns a half-width in the same unit. evaluate(pred, truth, radius) returns profile_coverage, point_coverage and width.

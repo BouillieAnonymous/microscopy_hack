@@ -1,62 +1,64 @@
-# P6 · 误差下限与"一个点能代表多大范围"
+# P6 · Error floor and "how large an area one point can represent"
 
-为什么 P5 加密到 8192 点后势能误差停在约 4.8 meV？本报告用稠密 CoPc 数据做诊断（会读参考场，不属于采集策略），并据此改进 XY 重建。
+**English** | [中文](README_CN.md)
 
-## 1. Z 不是瓶颈
+Why does the potential error of P5 stall at about 4.8 meV after densifying to 8192 points? This report uses dense CoPc data for diagnosis (it reads the reference field and is not part of an acquisition strategy), and improves the XY reconstruction accordingly.
 
-在 451 个测试列上直接取精确 Δf，只对 Z 降采样，然后做 PCHIP 和 SJ 反演（[z_floor.csv](z_floor.csv)）。
+## 1. Z is not the bottleneck
 
-| 二次间距层数 | 8 | 12 | 16 | 24 | 32 |
+On the 451 test columns, take the exact Δf directly, downsample only in Z, then apply PCHIP and SJ inversion ([z_floor.csv](z_floor.csv)).
+
+| Number of quadratically spaced layers | 8 | 12 | 16 | 24 | 32 |
 |---|---:|---:|---:|---:|---:|
-| 原参考势能 RMSE (meV) | 1.798 | 0.663 | **0.375** | 0.173 | 0.047 |
-| 平滑参考 (meV) | 1.521 | 0.362 | **0.194** | 0.026 | 0.012 |
+| Original reference potential RMSE (meV) | 1.798 | 0.663 | **0.375** | 0.173 | 0.047 |
+| Smoothed reference (meV) | 1.521 | 0.362 | **0.194** | 0.026 | 0.012 |
 
-只要 XY 精确，16 层的误差就不到 0.4 meV，所以剩下的误差都来自 XY 方向和读数。
+As long as XY is exact, the error with 16 layers is under 0.4 meV, so all the remaining error comes from the XY direction and the readings.
 
-## 2. 原评分里约有 4.7 meV 是不可预测的像素纹理
+## 2. About 4.7 meV of the original scoring is unpredictable pixel texture
 
-每个高度平面上都叠加了一层像素级纹理：在 XY 上半相关长度约 1 个像素（0.1 Å），沿 Z 方向却高度相关（相隔 10 个采样点时相关系数 0.97，相隔 500 个点时仍约 0.23）。这批是实验数据，这层纹理很可能是逐条谱线的测量噪声。Δf 经过两次积分得到势能，这层纹理在势能中单独贡献：
+Every height plane carries a pixel-level texture: in XY its half-correlation length is about 1 pixel (0.1 Å), yet along Z it is highly correlated (correlation coefficient 0.97 at a separation of 10 samples, and still about 0.23 at 500 samples). This batch is experimental data, and this texture is most likely per-spectrum measurement noise. Δf is integrated twice to give the potential, and this texture contributes on its own in the potential:
 
-- 只在 XY 上做 0.2 Å（2 像素）高斯平滑，势能就与原参考相差 **4.717 meV**（[noise_floor.csv](noise_floor.csv)）。平滑 0.5 Å 或 1 Å 时为 4.83 和 4.86 meV。
-- 高于约 6 Å 的平面，整个平面的标准差几乎全部来自这层纹理（见下图左）。
+- Gaussian smoothing of only 0.2 Å (2 pixels) in XY already makes the potential differ from the original reference by **4.717 meV** ([noise_floor.csv](noise_floor.csv)). With 0.5 Å or 1 Å smoothing it is 4.83 and 4.86 meV.
+- For planes above about 6 Å, almost all of the standard deviation of the whole plane comes from this texture (see the left of the figure below).
 
-稀疏扫描不可能预测某个未测像素上的纹理，所以原指标存在约 4.7 meV 的地板，P5 的 4.842 meV 已经贴近它。因此我们在 [layered.py](../../src/layered.py) 中增加了**平滑参考**：先做同样的 2 像素 XY 高斯平滑，再用同一套 SJ 反演，保留所有 Å 尺度结构：0–10 Å 范围内，光滑部分的半相关长度为 1.8–4 Å，远大于 0.2 Å 的平滑尺度。13.3 Å 处估计值只有 0.4 Å，因为那里信号极弱，估计不稳定。之后的报告同时给出两个指标。
+A sparse scan cannot possibly predict the texture at an unmeasured pixel, so the original metric has a floor of about 4.7 meV, and the 4.842 meV of P5 is already close to it. We therefore added a **smoothed reference** in [layered.py](../../src/layered.py): apply the same 2-pixel XY Gaussian smoothing first, then the same SJ inversion, keeping all Å-scale structure: over 0–10 Å, the half-correlation length of the smooth part is 1.8–4 Å, much larger than the 0.2 Å smoothing scale. At 13.3 Å the estimate is only 0.4 Å, because the signal there is extremely weak and the estimate is unstable. Later reports give both metrics.
 
-## 3. 不同高度，一个点代表的范围不同
+## 3. At different heights, one point represents a different area
 
 ![footprint](footprint.png)
 
-[footprint.csv](footprint.csv) 中的 GP 参数由 P5 16×32 的实测读数拟合。
+The GP parameters in [footprint.csv](footprint.csv) were fitted from the measured readings of the P5 16×32 run.
 
-- **近表面（Z ≤ 2 Å）**：信号强，纹理只占约 3%。GP 的噪声比例接近 0，长度尺度约 4.5 Å，需要较密的点来分辨结构。
-- **远场（Z ≥ 6.5 Å）**：Å 尺度的信号非常弱，测到的平面起伏主要是纹理。GP 选出的噪声比例在 0.5 到 0.99 之间，长度尺度大多在 9 到 18 Å 之间（13.3 Å 处出现一次 1.1 Å 的异常拟合，因为那里信号极弱）。这时一个点能代表很大的面积，但单点读数相对信号很吵，要靠平均多个点来估计光滑部分。
+- **Near surface (Z ≤ 2 Å)**: the signal is strong and texture accounts for only about 3%. The GP noise ratio is close to 0 and the length scale is about 4.5 Å, so fairly dense points are needed to resolve the structure.
+- **Far field (Z ≥ 6.5 Å)**: the Å-scale signal is very weak, and the measured plane fluctuations are mainly texture. The noise ratio chosen by the GP lies between 0.5 and 0.99, and the length scales are mostly between 9 and 18 Å (one anomalous fit of 1.1 Å appears at 13.3 Å, because the signal there is extremely weak). Here one point can represent a large area, but a single reading is noisy relative to the signal, so the smooth part must be estimated by averaging multiple points.
 
-原来的 GP 噪声比例上限是 0.1，长度上限约 18 Å，只能把远场纹理当作结构硬插值进去，误差随后被积分放大。`gp_xy.predict(..., "wide")` 把噪声比例扩展到 1、10、100，长度扩展到 36 和 73 Å，仍由每层的边缘似然自动选择。这一改动只涉及重建，不增加任何测量。
+The original GP had an upper limit of 0.1 on the noise ratio and about 18 Å on the length, so it could only interpolate the far-field texture as if it were structure, and the error was then amplified by integration. `gp_xy.predict(..., "wide")` extends the noise ratio to 1, 10, 100 and the length to 36 and 73 Å, still chosen automatically per layer by the marginal likelihood. This change involves only the reconstruction and adds no measurements.
 
-## 4. 实测效果
+## 4. Measured effect
 
-数据为 P5 已有的动态轨迹，读数不变，只更换 GP。完整数据见 [../prescan/paired.csv](../prescan/paired.csv)。
+The data are the existing dynamic trajectories of P5; the readings are unchanged and only the GP is swapped. Full data are in [../prescan/paired.csv](../prescan/paired.csv).
 
-| 预算 | 网格 | 原 GP，平滑参考 | wide GP，平滑参考 | 原参考 |
+| Budget | Grid | Original GP, smoothed reference | Wide GP, smoothed reference | Original reference |
 |---|---|---:|---:|---:|
 | 12.8 s | 8×8 | 2.625 | **2.279** | 5.466 → 5.313 |
 | 12.8 s | 16×16 | 1.210 | **0.849** | 5.003 → 4.897 |
 | 25.6 s | 16×32 | 0.627 | **0.576** | 4.842 → 4.843 |
-| 对照：25.6 s 经典 8×8 原始读数 | | 2.872 | | 5.594 |
+| Control: 25.6 s classic 8×8 raw readings | | 2.872 | | 5.594 |
 
-在额外的 2048 个位置上，三组的改善方向一致：2.374 → 2.092、1.331 → 0.957、0.718 → 0.639。
+On the extra 2048 positions, all three groups improve in the same direction: 2.374 → 2.092, 1.331 → 0.957, 0.718 → 0.639.
 
-## 5. 预言测试：近表面加密并不能改善势能
+## 5. Oracle test: densifying near the surface does not improve the potential
 
-用精确读数做预言测试：近表面 5 层取 32×32、远场取 8×8，与 16 层全部 8×8 相比，平滑参考误差几乎相同（2.92 对 2.94 meV，使用原 GP）。把远场换成真值，误差降到 0.47 meV（原参考）；把近表面换成真值，误差不变。势能是从远场往下积分的，所以远场平面的估计误差会影响下方所有高度。
+Oracle test with exact readings: 32×32 for the 5 near-surface layers and 8×8 for the far field gives almost the same smoothed-reference error as 8×8 for all 16 layers (2.92 versus 2.94 meV, using the original GP). Replacing the far field with the ground truth reduces the error to 0.47 meV (original reference); replacing the near surface with the ground truth leaves the error unchanged. The potential is integrated downward from the far field, so the estimation error of the far-field planes affects all heights below.
 
-## 局限
+## Limitations
 
-- 2 像素平滑是一种操作性定义，不是独立真值。不同平滑尺度下结论一致（4.72 到 4.86 meV）。
-- 只有一个样品。8×8 网格的结果对网格偏移很敏感：同样 64 个点，落在像素中心和按 Å 均分，平滑误差分别为 0.94 和 2.28 meV。所以只比较同一组坐标的配对结果。
-- 模拟器没有读数噪声，P5 的校正读数误差小于 2×10⁻⁴ Hz。
+- The 2-pixel smoothing is an operational definition, not independent ground truth. The conclusions are consistent across smoothing scales (4.72 to 4.86 meV).
+- Only one sample. The 8×8 grid result is sensitive to grid offset: for the same 64 points, placing them at pixel centres versus dividing evenly in Å gives smoothed errors of 0.94 and 2.28 meV respectively. So only paired results on the same set of coordinates are compared.
+- The simulator has no read noise, and the corrected-reading error of P5 is below 2×10⁻⁴ Hz.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/floor_study.py

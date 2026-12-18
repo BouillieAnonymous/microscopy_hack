@@ -1,14 +1,16 @@
-# P8 · 读数噪声下的点数与停留时间取舍
+# P8 · Trade-off between point count and dwell time under read noise
 
-TipVoxel 本身不加读数噪声。在无噪声条件下，P5 的校正读数几乎精确：每点停留 2.7 ms 和 5.8 ms，校正读数的最大差异只有 4×10⁻⁴ Hz。所以"停留越短越好"的结论还需要在有噪声时再检验一次。
+**English** | [中文](README_CN.md)
 
-[noise_study.py](../../src/noise_study.py) 给每次公开读数加白噪声：驱动频移的标准差为 σ_f = s·√(1 ms / t)，相位误差的标准差为 2π·σ_f·t。s 是 1 kHz 带宽下的频率噪声，取 0.01 Hz 和 0.05 Hz 两档。估计器、换层等待、16 层二次 Z 和评分都与 P5/P6 相同。每个配置跑两个随机种子。
+TipVoxel itself adds no read noise. Without noise, the corrected readings of P5 are almost exact: with dwell times of 2.7 ms and 5.8 ms per point, the maximum difference between corrected readings is only 4×10⁻⁴ Hz. So the conclusion that "shorter dwell is better" needs to be checked again with noise.
 
-## 结果
+[noise_study.py](../../src/noise_study.py) adds white noise to every public reading: the standard deviation of the driven frequency shift is σ_f = s·√(1 ms / t), and the standard deviation of the phase error is 2π·σ_f·t. s is the frequency noise at 1 kHz bandwidth, with two levels, 0.01 Hz and 0.05 Hz. The estimator, layer-change wait, 16-layer quadratic Z and scoring are the same as in P5/P6. Each configuration is run with two random seeds.
 
-表中为平滑参考下的势能 RMSE（meV），两个种子取平均，完整数据见 [noise.csv](noise.csv)。
+## Results
 
-| s (Hz) | 预算 | 网格 | 停留 ms | 原始读数 + 原 GP | 校正 + 原 GP | 校正 + wide GP |
+The table shows the potential RMSE (meV) against the smoothed reference, averaged over the two seeds. Full data are in [noise.csv](noise.csv).
+
+| s (Hz) | Budget | Grid | Dwell ms | Raw readings + original GP | Corrected + original GP | Corrected + wide GP |
 |---:|---:|---|---:|---:|---:|---:|
 | 0.01 | 12.8 | 8×8 | 10.9 | 4.10 | 3.00 | 1.38 |
 | 0.01 | 12.8 | 16×16 | 2.72 | 4.39 | 1.69 | **0.68** |
@@ -23,18 +25,18 @@ TipVoxel 本身不加读数噪声。在无噪声条件下，P5 的校正读数�
 | 0.05 | 25.6 | 16×32 | 2.92 | 7.37 | 4.76 | **1.31** |
 | 0.05 | 25.6 | 32×32 | 1.46 | 9.32 | 4.66 | 1.36 |
 
-## 结论
+## Conclusions
 
-- 加噪声后，瞬态反演仍然必要。不做反演时误差为 2.7 到 13 meV。
-- wide GP 在有噪声时更关键。原 GP 会把噪声当作远场结构，误差为 1.1 到 8.6 meV；wide GP 为 0.68 到 1.96 meV。
-- 噪声越大，极短停留越吃亏。12.8 s 预算下 16×16 在两档噪声下都最好；但 32×32（每点 0.68 ms）与它的差距，从 s = 0.01 Hz 时的 0.08 meV 扩大到 s = 0.05 Hz 时的 0.66 meV。25.6 s 预算、s = 0.05 Hz 时，三种网格相差在 0.05 meV 以内。无噪声模拟器表现不出这种停留时间与点数的取舍。
-- 两个种子之间的差异可以达到 0.7 meV（例如 s = 0.05、16×32、25.6 s 时为 1.66 和 0.97），单次比较只能看大致趋势。
+- With noise, transient inversion is still necessary. Without inversion the error is 2.7 to 13 meV.
+- The wide GP matters more with noise. The original GP treats noise as far-field structure, with errors of 1.1 to 8.6 meV; the wide GP gives 0.68 to 1.96 meV.
+- The larger the noise, the more very short dwell hurts. With a 12.8 s budget, 16×16 is best at both noise levels; but the gap between 32×32 (0.68 ms per point) and it grows from 0.08 meV at s = 0.01 Hz to 0.66 meV at s = 0.05 Hz. With a 25.6 s budget and s = 0.05 Hz, the three grids differ by within 0.05 meV. The noiseless simulator cannot show this trade-off between dwell time and point count.
+- The difference between the two seeds can reach 0.7 meV (for example 1.66 and 0.97 at s = 0.05, 16×32, 25.6 s), so a single comparison only shows the rough trend.
 
-## 局限
+## Limitations
 
-噪声模型是一个设定，没有用真实仪器标定。没有模拟 1/f 噪声、漂移和电流噪声。只有一个样品，评价位置为 451 个测试列。
+The noise model is an assumption and has not been calibrated on a real instrument. 1/f noise, drift and current noise are not simulated. There is only one sample, and the evaluation uses 451 test columns.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/noise_study.py

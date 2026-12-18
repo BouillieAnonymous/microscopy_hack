@@ -1,8 +1,10 @@
-# CoPc 短停留反演与跨高度 GP
+# CoPc short-dwell inversion and cross-height GP
 
-每档 16 层 × 64 个空间位置，零漂移，单次连续轨迹。沿用 P3 的 451 个 XY 测试位置和全部 3001 个高度。下表为相对稠密频移同法截断反演的势能 RMSE（meV）。这些位置此前已用于研究，未做新样品盲测。
+**English** | [中文](README_CN.md)
 
-| 每点 ms | 总停留 s | 原主动 | 同轨迹未校正 | 校正主动 | 校正规则 | 校正主动 + 三维重建 | 三维辅助选点 + 二维重建 | 三维辅助选点 + 三维重建 |
+Each level has 16 layers × 64 spatial positions, zero drift, a single continuous trajectory. The 451 XY test positions of P3 and all 3001 heights are reused. The table below gives the potential RMSE (meV) relative to the dense frequency shift inverted with the same truncation. These positions were used in earlier studies, and no blind test on a new sample was done.
+
+| ms per point | Total dwell s | Original active | Same trajectory uncorrected | Corrected active | Corrected rule | Corrected active + 3D reconstruction | 3D-assisted selection + 2D reconstruction | 3D-assisted selection + 3D reconstruction |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 |3|3.072|17.185|16.061|9.983|9.562|9.469|10.085|9.862|
 |6|6.144|11.029|10.649|7.778|7.465|8.215|7.948|7.906|
@@ -10,21 +12,21 @@
 |25|25.6|5.853|5.919|5.564|5.429|5.729|5.634|5.832|
 |50|51.2|5.009|5.073|5.147|5.292|5.330|5.130|5.423|
 
-## 如何读对照
+## How to read the comparison
 
-- [二维结果](gp2d.csv) 的 original 运行原 transfer，每位置一次读取。corrected 使用校正信号在线选点。same_raw 在 corrected 相同轨迹上用每点最后一次原始读数重建，只隔离读数变化。规则坐标固定。三段读数成本均已计入停留，调用次数增至 3072，未计墙钟与控制开销。
-- [三维重建](gp3d.csv) 使用相同校正观测。每层单独标准化，以 XY 和 log(1+Z−Zmin) 的 Matérn 3/2 乘积核联合拟合 1024 点，按观测似然选参数。仅预测 16 个层面，沿用 PCHIP 和 SJ。与二维相比也改变了尺度和核参数，不能据此排除其他三维模型。
-- [在线选点](online.csv) 用最近两层和当前层观测拟合局部三维 GP，以其梯度和边界偏差替换原 transfer 的 25% 上层特征。其余打分、电流逻辑与高度不变。未自适应选择 Z。选点和重建分开比较。
+- In the [2D results](gp2d.csv), original runs the original transfer, with one read per position. corrected uses the corrected signal for online selection. same_raw reconstructs on the same trajectory as corrected using the last raw reading at each point, isolating only the change in the readings. The rule coordinates are fixed. The cost of the three-segment readings is included in the dwell; the number of calls increases to 3072; wall-clock and control overhead are not counted.
+- The [3D reconstruction](gp3d.csv) uses the same corrected observations. Each layer is standardised separately, 1024 points are fitted jointly with a Matérn 3/2 product kernel in XY and log(1+Z−Zmin), and the parameters are chosen by the observation likelihood. Only 16 layers are predicted, keeping PCHIP and SJ. Compared with 2D, the scale and kernel parameters are also changed, so other 3D models cannot be ruled out on this basis.
+- The [online selection](online.csv) fits a local 3D GP with the observations of the two nearest layers and the current layer, and uses its gradient and boundary deviation to replace the 25% upper-layer features of the original transfer. The rest of the scoring, the current logic and the heights are unchanged. Z is not selected adaptively. Selection and reconstruction are compared separately.
 
-## 反演与限制
+## Inversion and limitations
 
-每点时间 T 三等分，用上个终点和三个新读数。首点与初始化位置一致，直接取末读数。用展开相位差除以 2πT，加上驱动频移与 γ sin(φ)/(2πa) 之和的 Simpson 3/8 加权平均，权重为 (1,3,3,1)/8。a 是归一化振幅。只用公开读数及仪器参数。相邻相位变化过大、振幅过小或额外噪声都可能使反演不可靠。
+The time per point T is divided into three equal parts, using the previous end point and three new readings. The first point coincides with the initialisation position and takes the last reading directly. The unwrapped phase difference is divided by 2πT, and the sum of the drive frequency shift and γ sin(φ)/(2πa) is added, using a Simpson 3/8 weighted average with weights (1,3,3,1)/8. a is the normalised amplitude. Only public readings and instrument parameters are used. Too large a phase change between neighbours, too small an amplitude or extra noise can make the inversion unreliable.
 
-Z 仍在移动时估计的是沿途平均频移。point_Hz 相对命令坐标静态三线性插值，late_Hz 只计各层后 32 点，near_Hz 为留出位置 Z ≤ 5 Å 的重建误差。按各层前四点的 point 误差平方和除以全部点误差平方和，校正 transfer 五档依次为 61.11%、90.99%、99.77%、99.99%、97.38%。换层瞬态值得单独验证。不能把这个比例解释为势能误差贡献。
+While Z is still moving, what is estimated is the average frequency shift along the way. point_Hz is statically trilinearly interpolated relative to the commanded coordinates, late_Hz counts only the last 32 points of each layer, and near_Hz is the reconstruction error at held-out positions with Z ≤ 5 Å. The sum of squared point errors of the first four points of each layer divided by the sum of squared errors of all points, for the five levels of the corrected transfer, is 61.11%, 90.99%, 99.77%, 99.99% and 97.38% in turn. The layer-change transient deserves separate verification. This ratio must not be interpreted as a contribution to the potential error.
 
-## 复现
+## Reproduction
 
-在项目根目录按顺序运行，保留原默认流程。
+Run in order from the project root, keeping the original default pipeline.
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS=1

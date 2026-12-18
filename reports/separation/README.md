@@ -1,22 +1,24 @@
-# 探针主体背景与局部残差分离
+# Probe bulk background and local residual separation
 
-运行 .venv/Scripts/python.exe src/full_reference.py 生成参考场，再运行 .venv/Scripts/python.exe src/separation_study.py。测试命令为 .venv/Scripts/python.exe -m unittest test_separation_study。
+**English** | [中文](README_CN.md)
 
-separate(u, method) 接收等间距 XY 上的 (y,x,z) 势能，要求横向各至少 4 点，返回同单位的局部残差和背景。各层独立处理，假设参考区的局部作用较弱。corner 沿用每层四角像素的共同中位数。plane 对四角片分别取中位数，按片中心等权最小二乘拟合仿射平面。perimeter 额外纳入四条边各四分之一和四分之三处的片。片宽高约为对应轴长的 7.5%，至少一像素。建议先重建密集 XY 再分离，低分辨率时片可能重合。
+Run .venv/Scripts/python.exe src/full_reference.py to generate the reference field, then run .venv/Scripts/python.exe src/separation_study.py. The test command is .venv/Scripts/python.exe -m unittest test_separation_study.
 
-## 已知真值
+separate(u, method) takes a (y,x,z) potential on an equally spaced XY grid with at least 4 points laterally in each direction, and returns the local residual and the background in the same units. Each layer is processed independently, assuming that the local interaction in the reference region is weak. corner keeps the common median of the four corner pixels of each layer. plane takes the median of each of the four corner patches and fits an affine plane by least squares with equal weights at the patch centres. perimeter additionally includes the patches at one quarter and three quarters of each of the four edges. The patch width and height are about 7.5% of the corresponding axis length, at least one pixel. It is recommended to reconstruct the dense XY grid first and then separate; at low resolution the patches may overlap.
 
-[12 组结果](synthetic.csv) 使用 65×65×51 网格，归一化 XY 范围 ±1，高度 0–5 Å。模拟中心局部分量与变化较慢的背景叠加，所有情形复用同一份标准差 0.6 meV 的高斯噪声，种子 42。下表为局部残差相对已知尖端分量的 RMSE，单位 meV。
+## Known ground truth
 
-| 场景 | corner | plane | perimeter |
+The [12 results](synthetic.csv) use a 65×65×51 grid, normalised XY range ±1, height 0–5 Å. The simulation superimposes a central local component on a slowly varying background, and all cases reuse the same Gaussian noise with standard deviation 0.6 meV, seed 42. The table below gives the RMSE of the local residual relative to the known tip component, in meV.
+
+| Scenario | corner | plane | perimeter |
 |---|---:|---:|---:|
-| 平坦 | 0.606 | 0.608 | 0.604 |
-| 倾斜 | 4.833 | 0.610 | 0.604 |
-| 二次曲面 | 6.393 | 6.396 | 4.350 |
-| 角落局部污染 | 7.539 | 8.031 | 3.118 |
+| Flat | 0.606 | 0.608 | 0.604 |
+| Tilted | 4.833 | 0.610 | 0.604 |
+| Quadratic surface | 6.393 | 6.396 | 4.350 |
+| Local contamination at corners | 7.539 | 8.031 | 3.118 |
 
-平面模型能解释倾斜背景，但会漏掉曲率。角落若存在局部结构，十二片模型仍受偏差影响。
+The plane model can explain a tilted background but misses curvature. If there is local structure at the corners, the twelve-patch model is still affected by bias.
 
-## CoPc 全分辨率诊断
+## CoPc full-resolution diagnosis
 
-[三种背景模型](copc.csv) 使用原生 200×200×3001 SJ 势能参考场。将四边中部未参与拟合的区域作为检查区，归一化坐标满足一轴绝对值大于 0.90，另一轴绝对值小于 0.18。留出边缘局部残差 RMS 在 corner、plane、perimeter 下依次为 5.339、5.349、4.993 meV。perimeter 与旧基线局部残差的全域 RMS 差为 0.969 meV。若边缘也有真实局部相互作用，较低残差可能来自过度扣除。该检查只能衡量分离对背景假设的敏感性，不能验证真实 Apex/Bulk 归属。真实样品仍须独立物理约束。
+The [three background models](copc.csv) use the native 200×200×3001 SJ potential reference field. The regions in the middle of the four edges that did not take part in the fit serve as check regions, with normalised coordinates satisfying: absolute value of one axis greater than 0.90 and absolute value of the other axis less than 0.18. The held-out edge local residual RMS is 5.339, 5.349 and 4.993 meV for corner, plane and perimeter respectively. The whole-domain RMS difference between the perimeter and old-baseline local residuals is 0.969 meV. If the edges also contain real local interactions, the lower residual may come from over-subtraction. This check can only measure the sensitivity of the separation to the background assumption; it cannot verify the real Apex/Bulk attribution. Real samples still require independent physical constraints.

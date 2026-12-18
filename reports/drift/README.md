@@ -1,48 +1,50 @@
-# P10 · 用隧穿电流当测距仪校正 Z 漂移
+# P10 · Correcting Z drift using tunnelling current as a rangefinder
 
-真实显微镜会漂移，针尖实际高度和指令高度会慢慢错开，这时"距离"不再是已知量。TipVoxel 支持恒速漂移：实际位置 = 指令位置 + v·t（t 从初始化开始计）。扫描程序只能看到指令坐标，看不到实际高度。
+**English** | [中文](README_CN.md)
 
-## 方法（[drift_study.py](../../src/drift_study.py)）
+A real microscope drifts: the actual tip height and the commanded height slowly diverge, so the "distance" is no longer known. TipVoxel supports constant-velocity drift: actual position = commanded position + v·t (t counted from initialisation). The scan program sees only the commanded coordinates, not the actual height.
 
-1. 初始化后降到 Z = 0，做 64×64 电流预扫描（与 P7、P9 共用）。
-2. **建立校准曲线。** 在 8×8 个位置、Z = 0, 0.2, …, 1.2 Å 七个高度上读电流，得到每个位置自己的 ln I(z)。不假设单一的衰减常数 κ：第一版只用 0 和 0.4 Å 两个高度估 κ，在 0.03 Å/s 时把漂移高估了 20%，因为 ln I 在 0.8 Å 范围内并不是严格线性。
-3. 执行 P5 的稳定换层扫描。扫描自上而下，最后停在指令 Z = 0。
-4. **测漂移。** 在同样 64 个位置上，以指令 Z = 0 再读一次电流，代入各自的校准曲线反查高度差 Δzᵢ，得到 v̂ = median(Δzᵢ)/(t_end − t_start)。
-5. 每个读数的高度改为 指令 Z + v̂·t。每层取校正后的平均高度，层内高度差不超过 v × 单层用时。
+## Method ([drift_study.py](../../src/drift_study.py))
 
-以上所有读数和等待都计入 25.6 s 预算。和 P5 相比，多出的开销约 1.2 s，每点停留时间从 2.92 ms 降到 2.77 ms。
+1. After initialisation, descend to Z = 0 and take a 64×64 current prescan (shared with P7 and P9).
+2. **Build calibration curves.** At 8×8 positions and seven heights Z = 0, 0.2, …, 1.2 Å, read the current to obtain each position's own ln I(z). A single decay constant κ is not assumed: the first version estimated κ from only the two heights 0 and 0.4 Å, and overestimated the drift by 20% at 0.03 Å/s, because ln I is not strictly linear over a 0.8 Å range.
+3. Run the stable layer-change scan from P5. The scan goes from top to bottom and ends at commanded Z = 0.
+4. **Measure the drift.** At the same 64 positions, read the current once more at commanded Z = 0 and substitute it into each position's calibration curve to look up the height difference Δzᵢ, giving v̂ = median(Δzᵢ)/(t_end − t_start).
+5. Change the height of every reading to commanded Z + v̂·t. For each layer, take the corrected mean height; the height spread within a layer does not exceed v × single-layer duration.
 
-## 结果（[drift.csv](drift.csv)）
+All the readings and waits above count towards the 25.6 s budget. Compared with P5, the extra overhead is about 1.2 s, and the dwell per point drops from 2.92 ms to 2.77 ms.
 
-所有方法使用相同的 16×32 网格和 16 层高度（顶层 29 Å），重建都用 wide GP。漂移方向为正，即针尖逐渐远离样品，保证针尖不会离开数据体。下表为平滑参考下的势能 RMSE（meV）。
+## Results ([drift.csv](drift.csv))
 
-| 漂移速度 | 累计漂移 | 估计速度 | 不校正 | **电流测距校正** | 用真实漂移校正 |
+All methods use the same 16×32 grid and 16 height layers (top layer 29 Å), and reconstruction uses the wide GP. The drift direction is positive, i.e. the tip gradually moves away from the sample, which ensures the tip never leaves the data volume. The table below gives the potential RMSE (meV) against the smoothed reference.
+
+| Drift speed | Cumulative drift | Estimated speed | Uncorrected | **Current-rangefinder correction** | Corrected with true drift |
 |---:|---:|---:|---:|---:|---:|
 | 0 | 0 | 0 | 0.515 | 0.515 | 0.515 |
 | 0.01 Å/s | 0.26 Å | 0.00982 | 4.790 | **0.494** | 0.501 |
 | 0.03 Å/s | 0.77 Å | 0.02952 | 13.935 | **0.551** | 0.505 |
 
-这里只计 Z ≥ 0.8 Å 的范围，即三次运行都真正测到的高度。若按全部 0–30 Å 计算，三行分别为：
+Only the range Z ≥ 0.8 Å is counted here, i.e. the heights actually measured in all three runs. Over the full 0–30 Å, the three rows are:
 
-- 0：0.587 / 0.587 / 0.587
-- 0.01 Å/s：6.169 / **0.554** / 0.565
-- 0.03 Å/s：18.087 / 3.666 / 4.053
+- 0: 0.587 / 0.587 / 0.587
+- 0.01 Å/s: 6.169 / **0.554** / 0.565
+- 0.03 Å/s: 18.087 / 3.666 / 4.053
 
-0.03 Å/s 时，即使用真实漂移校正，全范围误差仍有 4 meV。原因是针尖在扫描后期已离开 Z < 0.77 Å 的区域，那里根本没有数据，只能靠 PCHIP 外推。校正不能凭空补出没测到的高度。
+At 0.03 Å/s, even correcting with the true drift leaves a full-range error of 4 meV. The reason is that late in the scan the tip has left the region Z < 0.77 Å, where there is no data at all and the result relies on PCHIP extrapolation. Correction cannot conjure up heights that were never measured.
 
-## 结论
+## Conclusions
 
-- 漂移不校正时，0.26 Å 的累计漂移就让误差扩大约 10 倍。
-- 电流测距估计漂移速度的误差在 2% 以内（64 个位置的散布为 0.001–0.003 Å）。在测到的高度范围内（Z ≥ 0.8 Å），校正后误差与用真实漂移校正几乎相同，也和无漂移时一致；按全部 0–30 Å 计算时，0.03 Å/s 下仍为 3.67 meV，因为底部没有数据。
-- 这就是隧穿电流"反映距离"这一特性在本题中真正起作用的地方：高度不再已知时，电流是唯一几乎零成本、零滞后、对距离指数敏感的测距信号。
+- Without drift correction, a cumulative drift of 0.26 Å enlarges the error about 10-fold.
+- The error of the drift speed estimated with the current rangefinder is within 2% (the spread over 64 positions is 0.001–0.003 Å). Within the measured height range (Z ≥ 0.8 Å), the error after correction is almost the same as with the true drift correction, and also matches the no-drift case; over the full 0–30 Å it is still 3.67 meV at 0.03 Å/s, because there is no data at the bottom.
+- This is where the property that tunnelling current "reflects distance" really matters in this problem: when the height is no longer known, current is the only ranging signal that is nearly zero cost, zero lag, and exponentially sensitive to distance.
 
-## 局限与下一步
+## Limitations and next steps
 
-- 模拟器的漂移是恒速的，所以首尾两次测量就足够。真实漂移会变速，需要在扫描中途插入几次检查，每次是一个 Z = 0 的短暂下探，约 0.3 s 的等待；然后做分段线性校正，并实时修正后续指令高度（前馈补偿）。
-- 横向漂移没有测试。横向漂移会让电流图整体平移，可以用电流图的互相关来估计，原理相同。
-- 模拟器中电流没有噪声，真实 STM 的电流噪声和放大器带宽会增大 Δz 的估计误差。
+- The simulator drift is constant-velocity, so two measurements at the start and end suffice. Real drift varies in speed, and a few checks need to be inserted mid-scan, each a brief probe down to Z = 0 with about 0.3 s of waiting; then apply a piecewise-linear correction and correct the subsequent commanded heights in real time (feed-forward compensation).
+- Lateral drift was not tested. Lateral drift shifts the whole current map, and can be estimated by cross-correlating current maps, on the same principle.
+- In the simulator the current has no noise; the current noise and amplifier bandwidth of a real STM will increase the error of the Δz estimate.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/drift_study.py

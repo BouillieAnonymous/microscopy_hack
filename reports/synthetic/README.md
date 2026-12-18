@@ -1,47 +1,49 @@
-# P13 · 真值已知的合成样品：整条流程的独立检验
+# P13 · Synthetic sample with known ground truth: an independent test of the whole pipeline
 
-此前所有结果都来自同一个 CoPc 样品，而且参考势能是由同一套 SJ 方法从稠密数据反演得到的，不是独立真值。本阶段造一个**真值完全已知**的样品，让整条流程再跑一遍。
+**English** | [中文](README_CN.md)
 
-## 合成样品（[synthetic_sample.py](../../src/synthetic_sample.py)）
+All previous results came from the same CoPc sample, and the reference potential was obtained by inverting dense data with the same SJ method, so it was not an independent ground truth. In this stage we build a sample whose **ground truth is completely known** and run the whole pipeline again.
 
-网格和仪器参数与 CoPc 相同（200×200×3001，k、f₀、A 相同），但结构不同：
+## Synthetic sample ([synthetic_sample.py](../../src/synthetic_sample.py))
 
-- **尖端分量**：一个旋转 20°、缩小到 0.9 倍的四重对称分子，再加一个单独的吸附原子。每个原子用 Morse 势描述（D = 25 meV，a = 1.6 Å⁻¹，r₀ = 3.4 Å）。
-- **整体分量**：−850 meV·exp(−z/5 Å)，带 2% 横向倾斜和一个微弱的碗形。
-- **频移**：先由 F = −∂U/∂z 算出力，再用有限振幅正向模型（physics.forward）得到 Δf。正向计算在 0–40 Å 上进行，然后裁到 0–30 Å。第一版直接在 0–30 Å 上计算，正向模型假设 30 Å 之外力为零，于是在最后约 0.4 Å 里人为制造了一个台阶，PCHIP 的误差被放大到 6 meV。这是造数据时的错误，已修正。
-- **电流**：0.01 nA·Σexp(−2.2(r − d₀)) + 10⁻⁴ nA。
-- 数据体存放在仓库外的临时目录，约 1 GB。模拟器照常读取，与 CoPc 的用法完全一样。
+The grid and instrument parameters are the same as for CoPc (200×200×3001, same k, f₀, A), but the structure is different:
 
-## 结果（[synthetic.csv](synthetic.csv)）
+- **Tip component**: a four-fold symmetric molecule rotated by 20° and scaled by 0.9, plus a separate adsorbed atom. Each atom is described by a Morse potential (D = 25 meV, a = 1.6 Å⁻¹, r₀ = 3.4 Å).
+- **Bulk component**: −850 meV·exp(−z/5 Å), with a 2% lateral tilt and a faint bowl shape.
+- **Frequency shift**: the force is first computed from F = −∂U/∂z, then Δf is obtained with the finite-amplitude forward model (physics.forward). The forward computation is done over 0–40 Å and then cropped to 0–30 Å. The first version computed directly over 0–30 Å; since the forward model assumes zero force beyond 30 Å, this artificially created a step in the last ~0.4 Å, which amplified the PCHIP error to 6 meV. That was an error in generating the data and has been fixed.
+- **Current**: 0.01 nA·Σexp(−2.2(r − d₀)) + 10⁻⁴ nA.
+- The data volume is stored in a temporary directory outside the repository, about 1 GB. The simulator reads it as usual, exactly as for CoPc.
 
-| 情形 | 相对稠密 SJ 参考 | 自校准带的整条曲线覆盖率 | 尖端分量误差（Z ≤ 3 Å） | 相对解析真值 |
+## Results ([synthetic.csv](synthetic.csv))
+
+| Case | Relative to dense SJ reference | Whole-curve coverage of self-calibrated band | Tip component error (Z ≤ 3 Å) | Relative to analytic truth |
 |---|---:|---:|---:|---:|
-| 稠密合成 Δf 直接 SJ 反演（只有方法误差） | 0 | – | – | 10.82 meV |
-| 25.6 s，16×32，无噪声 | **0.12 meV** | 0%（已知盲区） | 1.21 meV | 10.80 |
-| 25.6 s，16×32，0.01 Hz | 0.56 | **96.7%** | 1.70 | 10.74 |
-| 12.8 s，16×16，0.01 Hz | 0.42 | **99.6%** | 1.42 | 10.92 |
+| Dense synthetic Δf direct SJ inversion (method error only) | 0 | – | – | 10.82 meV |
+| 25.6 s, 16×32, no noise | **0.12 meV** | 0% (known blind spot) | 1.21 meV | 10.80 |
+| 25.6 s, 16×32, 0.01 Hz | 0.56 | **96.7%** | 1.70 | 10.74 |
+| 12.8 s, 16×16, 0.01 Hz | 0.42 | **99.6%** | 1.42 | 10.92 |
 
-尖端分量在 Z ≤ 3 Å 的 RMS 为 27.3 meV，所以分离误差约为 5%。
+The RMS of the tip component at Z ≤ 3 Å is 27.3 meV, so the separation error is about 5%.
 
-## 结论
+## Conclusions
 
-1. **采样和重建可以推广到新样品。** 没有像素纹理时，25.6 s 扫描与稠密反演只差 0.12 meV（CoPc 上是 0.58，差别可能部分来自纹理，但两个样品结构不同，这一点没有单独检验）。加入 0.01 Hz 读数噪声后为 0.4–0.6 meV。
-2. **P14 的自校准置信带在独立样品上同样成立**：现实噪声下整条曲线覆盖率为 96.7% 和 99.6%。无噪声时仍然过窄，与 P14 结论一致。
-3. **P9 的尖端/整体分离可以推广**：分子换了形状、角度，还多了一个吸附原子，尖端分量误差仍只有 1.2–1.7 meV，约 5%。
-4. **新的瓶颈是反演物理，而不是采样。** 即使把稠密数据直接反演，相对真值也差 10.8 meV，远大于采样误差（0.1–0.6 meV）。主要原因是 SJ 反演默认 30 Å 之外没有信号；而整体分量在 30 Å 处的 Δf 仍有 −0.009 Hz。
+1. **Sampling and reconstruction generalise to a new sample.** Without pixel texture, the 25.6 s scan differs from the dense inversion by only 0.12 meV (0.58 on CoPc; the difference may partly come from texture, but the two samples have different structures and this was not tested separately). With 0.01 Hz read noise it is 0.4–0.6 meV.
+2. **The P14 self-calibrated confidence band also holds on an independent sample**: at realistic noise the whole-curve coverage is 96.7% and 99.6%. Without noise it is still too narrow, consistent with the P14 conclusion.
+3. **The P9 tip/bulk separation generalises**: the molecule has a different shape and angle and there is an additional adsorbed atom, yet the tip component error is still only 1.2–1.7 meV, about 5%.
+4. **The new bottleneck is the inversion physics, not the sampling.** Even when the dense data are inverted directly, the error relative to the truth is 10.8 meV, much larger than the sampling error (0.1–0.6 meV). The main reason is that the SJ inversion assumes no signal beyond 30 Å, while the bulk component still has Δf of −0.009 Hz at 30 Å.
 
-## 远端尾巴的修正（`bulk_model.tail_invert`）
+## Correction for the far tail (`bulk_model.tail_invert`)
 
-做法：用 P16 发现的指数形式拟合 z ≥ 15 Å 的横向平均 Δf，在每条曲线的 30 Å 处连续接上这条尾巴，反演到 80 Å，再以 30 Å 为零点。
+Method: fit the laterally averaged Δf at z ≥ 15 Å with the exponential form found in P16, attach this tail continuously at 30 Å of each curve, invert to 80 Å, and then take 30 Å as the zero point.
 
-- **合成样品**：相对真值的误差从 **10.82 降到 4.42 meV**（−59%），拟合出的衰减长度恰好是 5.000 Å。剩下约 4.4 meV 是 SJ 近似公式本身的偏差（见 PHYSICS.md）。
-- **CoPc**：拟合得到 λ = 6.07 Å。修正后 Z = 0 处的势能平均加深 **16.9 meV**，全体高度上的 RMS 变化为 9.8 meV。也就是说，CoPc 绝对势能的主要不确定性来自远端尾巴，而不是扫描。
+- **Synthetic sample**: the error relative to the truth drops from **10.82 to 4.42 meV** (−59%), and the fitted decay length is exactly 5.000 Å. The remaining ~4.4 meV is the bias of the SJ approximate formula itself (see PHYSICS.md).
+- **CoPc**: the fit gives λ = 6.07 Å. After the correction, the potential at Z = 0 is deepened by **16.9 meV** on average, and the RMS change over all heights is 9.8 meV. That is, the main uncertainty of the CoPc absolute potential comes from the far tail, not from the scan.
 
-注意这与 P16 的"30 Å 之外约 2.2 meV"是两个不同的量：2.2 meV 是 30 Å 以外那段势能本身；这里的 17 meV 是 30 Å 以外的 Δf 尾巴通过 SJ 积分核对 0–30 Å 内力和势能的影响，两者都以 30 Å 为零点。两次拟合的衰减长度也不同（5.05 Å 拟合的是 B(z)，6.07 Å 拟合的是 15 Å 以上的横向平均 Δf）。
+Note that this is a different quantity from the "about 2.2 meV beyond 30 Å" of P16: 2.2 meV is the potential beyond 30 Å itself; the 17 meV here is the effect of the Δf tail beyond 30 Å, through the SJ integral kernel, on the force and potential within 0–30 Å, and both take 30 Å as the zero point. The decay lengths of the two fits are also different (5.05 Å fits B(z), 6.07 Å fits the laterally averaged Δf above 15 Å).
 
-这个修正没有放进默认评分，因为现有的参考势能本身就采用零尾巴约定。我们建议把它作为输出绝对势能时的可选修正，并在提交材料中说明。
+This correction was not put into the default scoring, because the existing reference potential itself uses the zero-tail convention. We suggest it as an optional correction when outputting the absolute potential, and that it be stated in the submission materials.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/synthetic_sample.py --scratch D:\afm_synthetic

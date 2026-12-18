@@ -1,60 +1,62 @@
-# P17 · 修正反演公式：去掉 SJ 近似的系统偏差
+# P17 · Correcting the inversion formula: removing the systematic bias of the SJ approximation
 
-P13 在合成样品上发现：扫描误差只有 0.1–0.6 meV，但反演公式本身会带来 10.8 meV 的误差。来源有两个：
+**English** | [中文](README_CN.md)
 
-1. **远端尾巴**：SJ 默认 30 Å 之外没有信号。P13 已用指数尾巴外推修正，10.8 → 4.4 meV。
-2. **SJ 公式是近似**：Sader–Jarvis（2004）的闭式公式，对快速衰减的力会系统性地少算。例如衰减长度 1 Å 的指数力，在 40 pm 振幅下少算约 4.5%（见 PHYSICS.md）。本阶段修正这一项。
+On the synthetic sample, P13 found that the scan error is only 0.1–0.6 meV, but the inversion formula itself introduces an error of 10.8 meV. There are two sources:
 
-## 方法（[inversion.py](../../src/inversion.py)）
+1. **Far-end tail**: SJ by default assumes no signal beyond 30 Å. P13 already corrected this by extrapolating with an exponential tail, 10.8 → 4.4 meV.
+2. **The SJ formula is an approximation**: the closed-form formula of Sader–Jarvis (2004) systematically underestimates rapidly decaying forces. For example, for an exponential force with a decay length of 1 Å, at 40 pm amplitude it underestimates by about 4.5% (see PHYSICS.md). This stage corrects this item.
 
-我们有一个精确的正向模型 `physics.forward`：给定力 F(z)，它按有限振幅一阶谐波积分算出频移 Δf。SJ 则是这个正向模型的一个近似逆。于是可以做不动点迭代：
+## Method ([inversion.py](../../src/inversion.py))
+
+We have an exact forward model `physics.forward`: given a force F(z), it computes the frequency shift Δf by finite-amplitude first-harmonic integration. SJ is an approximate inverse of this forward model. We can therefore do a fixed-point iteration:
 
     F₀ = SJ(Δf)
     F₍ᵢ₊₁₎ = Fᵢ + SJ( Δf − forward(Fᵢ) )
 
-意思是：先用 SJ 算出力，再把这个力代回正向模型，看会产生怎样的频移；把它和实测频移的差值再用 SJ 反演一次，补回去。每轮残差大约缩小为原来的 1/20，5 轮就收敛。势能由修正后的力从顶部往下梯形积分得到。
+That is: first compute a force with SJ, then feed this force back into the forward model to see what frequency shift it produces; invert the difference between that and the measured frequency shift with SJ once more, and add it back. Each round shrinks the residual to about 1/20 of its previous value, and 5 rounds converge. The potential is obtained by trapezoidal integration of the corrected force from the top downward.
 
-## 验证
+## Validation
 
-**解析指数力**：频移用修正贝塞尔函数 I₁ 的精确公式计算，与 `physics.forward` 无关。
+**Analytic exponential force**: the frequency shift is computed with the exact formula using the modified Bessel function I₁, independent of `physics.forward`.
 
-| 衰减长度 | SJ 力相对误差 | 迭代 1 次 | 2 次 | 5 次 |
+| Decay length | SJ force relative error | 1 iteration | 2 iterations | 5 iterations |
 |---|---:|---:|---:|---:|
 | 0.5 Å | 2.36% | 0.059% | 0.0044% | 0.0031% |
 | 1.0 Å | 4.54% | 0.21% | 0.010% | **0.0008%** |
 | 3.0 Å | 2.94% | 0.096% | 0.020% | 0.018% |
 
-**合成样品（真值已知）**：为避免"用同一个正向模型造数据、再用它修正"这种循环论证，这里用另一种独立方法重新生成 57 列 Δf：在每个振荡相位直接计算解析力，用 96 点 Gauss–Legendre 求积，不做线性插值，也不调用 `physics.forward`。它与 `physics.forward` 的结果相差 0.0003 Hz。
+**Synthetic sample (ground truth known)**: to avoid the circularity of "generating data with the same forward model and then correcting with it", the 57 Δf columns are regenerated here by an independent method: the analytic force is computed directly at each oscillation phase, using 96-point Gauss–Legendre quadrature, with no linear interpolation and without calling `physics.forward`. It differs from the result of `physics.forward` by 0.0003 Hz.
 
-| 反演方式 | 相对解析真值的势能 RMSE |
+| Inversion method | Potential RMSE relative to analytic truth |
 |---|---:|
-| SJ，零尾巴（原默认） | 10.82 meV |
-| 迭代修正，零尾巴 | 6.86 meV |
-| SJ + 指数尾巴（P13） | 4.42 meV |
-| **迭代修正 + 指数尾巴（P17）** | **0.0003 meV** |
+| SJ, zero tail (original default) | 10.82 meV |
+| Iterative correction, zero tail | 6.86 meV |
+| SJ + exponential tail (P13) | 4.42 meV |
+| **Iterative correction + exponential tail (P17)** | **0.0003 meV** |
 
-两项修正合在一起，反演公式带来的误差基本消失，剩下的只是数值舍入。
+With both corrections combined, the error from the inversion formula essentially disappears, leaving only numerical rounding.
 
-**噪声**：在 1 Å 指数力上加平滑噪声（每 1 Å 一个独立值，再插值）。0.001 Hz 时势能误差 0.44 → 0.29 meV（改善）；0.01 Hz 时 4.08 → 4.14 meV（放大约 2%）。迭代不会明显放大噪声。
+**Noise**: add smooth noise to a 1 Å exponential force (one independent value per 1 Å, then interpolated). At 0.001 Hz the potential error goes 0.44 → 0.29 meV (improved); at 0.01 Hz 4.08 → 4.14 meV (amplified by about 2%). The iteration does not noticeably amplify noise.
 
-## 对 CoPc 的影响
+## Effect on CoPc
 
-用在稠密 CoPc 数据上（451 个测试列）：
+Applied to the dense CoPc data (451 test columns):
 
-| 修正 | Z = 0 处平均变化 | Z = 1 Å | 全体高度 RMS | Z = 0 横向起伏 |
+| Correction | Mean change at Z = 0 | Z = 1 Å | RMS over all heights | Lateral variation at Z = 0 |
 |---|---:|---:|---:|---:|
-| 只做迭代修正 | −18.3 meV | −13.2 | 4.5 | +2.0 meV（原 32.6，+6%） |
-| 迭代修正 + 尾巴 | **−35.1 meV** | −29.4 | 13.6 | +2.0 meV |
+| Iterative correction only | −18.3 meV | −13.2 | 4.5 | +2.0 meV (originally 32.6, +6%) |
+| Iterative correction + tail | **−35.1 meV** | −29.4 | 13.6 | +2.0 meV |
 
-也就是说，CoPc 的绝对势能在 Z = 0 处应比原来深约 35 meV（约 4%），分子上方的横向对比度也会强约 6%。
+That is, the absolute potential of CoPc at Z = 0 should be about 35 meV deeper than before (about 4%), and the lateral contrast above the molecule should also be about 6% stronger.
 
-## 用法与局限
+## Usage and limitations
 
-- `pipeline.py --absolute` 现在同时做尾巴外推和迭代修正，结果写入 `fields_absolute.npz`。默认输出和评分不变，因为原参考势能本身就是 SJ 零尾巴约定，换了公式就不能和旧参考直接比较。
-- 修正依赖正向模型准确：一阶谐波、小 Q 值近似。TipVoxel 生成数据时用的公式我们无法确认，所以 CoPc 上的变化量是"按标准 FM-AFM 理论应有的修正"，不是在 CoPc 上验证过的误差下降。
-- 尾巴外推假设 15 Å 以上的平均频移按指数衰减（P16 支持这一点）。
+- `pipeline.py --absolute` now performs both tail extrapolation and iterative correction, and writes the result to `fields_absolute.npz`. Default output and scoring are unchanged, because the original reference potential itself follows the SJ zero-tail convention, so with a changed formula it cannot be compared directly with the old reference.
+- The correction depends on an accurate forward model: the first-harmonic, small-Q approximation. We cannot confirm the formula TipVoxel used to generate the data, so the change on CoPc is "the correction that standard FM-AFM theory implies", not an error reduction validated on CoPc.
+- The tail extrapolation assumes that the mean frequency shift above 15 Å decays exponentially (supported by P16).
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe -m unittest test_inversion

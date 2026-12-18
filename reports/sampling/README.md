@@ -1,18 +1,20 @@
-# 共享高度曲率采样
+# Shared-Height Curvature Sampling
 
-固定 8×8 横向网格，PCHIP 沿 Z 重建频移，双线性插值 XY，按已有 Sader–Jarvis 方法反演。各方案按 50 ms 每点计费，使用 TipVoxel 的 CoPc 平衡读数。每个预算分别从零开始，记录见 [rmse.csv](rmse.csv)。列 ordered_z_A 依次列出每个平面的相对高度。
+**English** | [中文](README_CN.md)
 
-自适应策略首先用 5 层二次网格，t 从 1 均匀减至 0，Z = 30 t² Å。以后根据已测频移的相邻割线斜率差估计二阶导数，在 XY 上取均方根。每个区间的优先级为两端曲率均值乘区间长度平方，边界使用最近内点的曲率。选最高分区间的中点测下一层。每次都支付完整 64 点费用，决策仅接收已测高度和频移。测试验证每一步只凭历史前缀可以重放。
+Fix an 8×8 lateral grid, reconstruct the frequency shift along Z with PCHIP, interpolate XY bilinearly, and invert with the existing Sader–Jarvis method. Each scheme is charged 50 ms per point and uses the CoPc equilibrium readings of TipVoxel. Each budget starts from scratch; the records are in [rmse.csv](rmse.csv). The column ordered_z_A lists the relative height of each plane in order.
 
-| 点数 | 名义秒 | Δf RMSE 均匀 / 二次 / 自适应 (Hz) | 势能 RMSE 均匀 / 二次 / 自适应 (meV) |
+The adaptive strategy first uses a 5-layer quadratic grid, with t decreasing uniformly from 1 to 0 and Z = 30 t² Å. After that, the second derivative is estimated from the difference of adjacent secant slopes of the measured frequency shift, taking the root mean square over XY. The priority of each interval is the mean of the curvatures at its two ends multiplied by the square of the interval length, with boundaries using the curvature of the nearest interior point. The midpoint of the highest-scoring interval is chosen as the next layer to measure. The full cost of 64 points is paid each time, and the decision receives only the measured heights and frequency shifts. Tests verify that every step can be replayed from the history prefix alone.
+
+| Points | Nominal seconds | Δf RMSE uniform / quadratic / adaptive (Hz) | Potential RMSE uniform / quadratic / adaptive (meV) |
 |---:|---:|---|---|
 |512|25.6|0.4191 / 0.1410 / 0.1030|8.170 / 5.516 / 6.808|
 |1024|51.2|0.2481 / 0.0979 / 0.0939|5.358 / 5.177 / 5.404|
 |2048|102.4|0.1003 / 0.0940 / 0.0938|5.213 / 5.220 / 5.257|
 
-在三个预算下，曲率采样均获得最低频移误差，但势能参考误差都比二次采样高。建议 1024 点的势能任务保留二次采样。误差覆盖全部 200×200×3001 网格，包含已测点。势能参照为同一反演算法处理完整平衡数据的结果。此实验只评价平衡采样，未模拟自适应跳转产生的动态延迟、额外漂移或噪声。各预算每种方案一次，不能推断其他样品的性能。
+At all three budgets, curvature sampling achieves the lowest frequency-shift error, but its potential error against the reference is higher than that of quadratic sampling in every case. For the 1024-point potential task, we recommend keeping quadratic sampling. The errors cover the whole 200×200×3001 grid, including the measured points. The potential reference is the result of processing the full equilibrium data with the same inversion algorithm. This experiment evaluates equilibrium sampling only; the dynamic delay, extra drift or noise caused by adaptive jumps are not simulated. Each scheme is run once per budget, so performance on other samples cannot be inferred.
 
-在根目录运行。参考缓存若已存在可省略首行。
+Run from the root directory. The first line can be omitted if the reference cache already exists.
 
 ~~~powershell
 .venv/Scripts/python.exe src/full_reference.py

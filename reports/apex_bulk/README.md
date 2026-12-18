@@ -1,65 +1,67 @@
-# P9 · 针尖顶端与整体针尖贡献的分离
+# P9 · Separating Tip Apex and Bulk Tip Contributions
 
-题目要求 "distinguish interactions at the tip apex from contributions of the bulk tip"。此前我们只用四角中位数作为背景，这只是一种操作性定义。本阶段用隧穿电流预扫描（P7）作为"顶端标记"，给出一个有物理依据、在合成数据上验证过的分离方法。
+**English** | [中文](README_CN.md)
 
-## 定义
+The task asks to "distinguish interactions at the tip apex from contributions of the bulk tip". So far we used only the median of the four corners as background, which is merely an operational definition. This stage uses the tunnelling-current prescan (P7) as an "apex marker" to give a physically grounded separation method validated on synthetic data.
 
-- **整体针尖 B(x,y,z)**：在 XY 上平滑的部分，包括宏观针尖的长程作用以及它和基底、整个分子的作用。每个高度用低阶多项式 c₀(z) + c₁y + c₂x（必要时加二次项）表示，允许样品倾斜和缓慢的横向变化。
-- **针尖顶端 A = U − B**：原子尺度、局部化的部分，即针尖最后几个原子与分子之间的作用。它应当是短程的，并且和隧穿电流的位置一致。
+## Definitions
 
-## 方法（[apex_bulk.py](../../src/apex_bulk.py)）
+- **Bulk tip B(x,y,z)**: the part that is smooth in XY, including the long-range interaction of the macroscopic tip and its interaction with the substrate and the whole molecule. At each height it is represented by a low-order polynomial c₀(z) + c₁y + c₂x (with quadratic terms where necessary), allowing sample tilt and slow lateral variation.
+- **Tip apex A = U − B**: the atomic-scale, localised part, i.e. the interaction between the last few atoms of the tip and the molecule. It should be short-range and consistent with the tunnelling-current position.
 
-1. **用电流选背景位置。** 电流只来自顶端，并随距离指数衰减。在 Z = 0 的预扫描图中，电流最低的 15% 像素就是顶端只能"看到"裸基底的地方。这相当于文献中常用的分子上方减去分子外的做法，只是分子外区域由物理信号决定，而不是固定取四角。
-2. **用交叉验证选背景形状。** 在这些背景位置上做 5 折交叉验证，在平面和二次曲面之间选择，然后用稳健加权最小二乘逐高度拟合。
-3. **用多个分位数估计不确定度。** 背景分位数分别取 5%、10%、15%、20%、30%，各做一次分离，取平均作为结果，标准差作为"背景选择"带来的不确定度。
+## Method ([apex_bulk.py](../../src/apex_bulk.py))
 
-## 合成数据验证（[synthetic.csv](synthetic.csv)）
+1. **Choose background positions from the current.** Current comes only from the apex and decays exponentially with distance. In the Z = 0 prescan map, the 15% of pixels with the lowest current are where the apex can "see" only the bare substrate. This is equivalent to the common literature practice of subtracting the off-molecule signal from the on-molecule signal, except that the off-molecule region is determined by the physical signal instead of being fixed at the four corners.
+2. **Choose the background shape by cross-validation.** At these background positions, run 5-fold cross-validation to choose between a plane and a quadratic surface, then fit height by height with robust weighted least squares.
+3. **Estimate uncertainty with multiple quantiles.** Background quantiles of 5%, 10%, 15%, 20% and 30% are each used for one separation; the mean is taken as the result, and the standard deviation as the uncertainty due to "background selection".
 
-合成数据的两部分已知：顶端是 21 个原子组成的类酞菁分子的 Morse 势之和，近表面 RMS 约 26 meV；整体部分是 −900 meV·exp(−z/6 Å)，并可以加倾斜或弯曲；电流按 exp(−2.2 r) 生成。下表是近表面（Z ≤ 3 Å）顶端分量的 RMSE，单位 meV。
+## Synthetic data validation ([synthetic.csv](synthetic.csv))
 
-| 情形 | 四角中位数（旧默认） | 周边平面 | 电流位置 + 平面 | **电流位置 + 交叉验证阶数（P9）** |
+Both parts of the synthetic data are known: the apex is a sum of Morse potentials of a phthalocyanine-like molecule of 21 atoms, with a near-surface RMS of about 26 meV; the bulk part is −900 meV·exp(−z/6 Å), optionally with tilt or curvature; the current is generated as exp(−2.2 r). The table below gives the RMSE of the near-surface (Z ≤ 3 Å) apex component, in meV.
+
+| Case | Four-corner median (old default) | Perimeter plane | Current positions + plane | **Current positions + cross-validated order (P9)** |
 |---|---:|---:|---:|---:|
-| 分子居中 | 0.02 | 0.27 | 0.12 | 0.27 |
-| 居中 + 倾斜 | 37.5 | 0.31 | 0.12 | 0.27 |
-| 分子靠角 + 倾斜 | 41.8 | 13.1 | 0.00 | **0.00** |
-| 分子靠边 + 倾斜 | 37.5 | 5.6 | 0.00 | **0.00** |
-| 靠角 + 倾斜 + 1 meV 噪声 | 41.9 | 13.2 | 1.02 | **1.02** |
-| 居中 + 倾斜 + 弯曲 | 74.1 | 44.8 | 44.4 | **0.27** |
-| 靠角 + 倾斜 + 弯曲 | 87.3 | 52.2 | 38.4 | **0.00** |
+| Molecule centred | 0.02 | 0.27 | 0.12 | 0.27 |
+| Centred + tilt | 37.5 | 0.31 | 0.12 | 0.27 |
+| Molecule at corner + tilt | 41.8 | 13.1 | 0.00 | **0.00** |
+| Molecule at edge + tilt | 37.5 | 5.6 | 0.00 | **0.00** |
+| Corner + tilt + 1 meV noise | 41.9 | 13.2 | 1.02 | **1.02** |
+| Centred + tilt + curvature | 74.1 | 44.8 | 44.4 | **0.27** |
+| Corner + tilt + curvature | 87.3 | 52.2 | 38.4 | **0.00** |
 
-在所有情形下，P9 的误差都在约 1 meV 以内；带 1 meV 噪声时为 1.02 meV，即噪声水平。固定位置的方法一旦遇到倾斜、分子靠近边角或背景弯曲就会失效。需要说明的是，这里的合成整体部分恰好是多项式，这对 P9 有利。
+In all cases the P9 error is within about 1 meV; with 1 meV noise it is 1.02 meV, i.e. the noise level. Methods with fixed positions fail once there is tilt, a molecule near an edge or corner, or background curvature. Note that the synthetic bulk part here happens to be polynomial, which favours P9.
 
-## CoPc 结果（[copc_summary.csv](copc_summary.csv)）
+## CoPc results ([copc_summary.csv](copc_summary.csv))
 
 ![copc](copc_apex_bulk.png)
 
-输入只有扫描本身的产物：64×64 电流预扫描（0.72 s），以及 25.6 s 预算下 16×32 的 P5 轨迹，用 wide GP 重建到 40×40 的横向网格。对比目标是对稠密平滑数据做同样分离得到的结果。
+The inputs are only products of the scan itself: a 64×64 current prescan (0.72 s), and the 16×32 P5 trajectory at a 25.6 s budget, reconstructed with a wide GP onto a 40×40 lateral grid. The comparison target is the result of the same separation applied to dense smoothed data.
 
-| 量 | 值 |
+| Quantity | Value |
 |---|---:|
-| Z = 0 处整体针尖的平均势能 | −868 meV |
-| Z = 0 处顶端分量的横向 RMS | 26.3 meV，约占 \|U\| 的 3% |
-| 顶端分量的衰减长度（0–4 Å） | 重建 1.03 Å，稠密数据 1.18 Å |
-| 重建与稠密数据的顶端分量差，Z ≤ 3 Å | **1.69 meV** |
-| 重建与稠密数据的整体分量差，全部 Z | 0.18 meV |
-| 背景选择带来的不确定度，Z ≤ 3 Å | 1.46 meV（全体 0.46 meV） |
-| 四角法与 P9 在稠密数据上的顶端分量差，Z ≤ 3 Å | 11.1 meV |
-| 顶端分量（Z = 0）与 log I 的相关系数 | −0.85 |
+| Mean potential of the bulk tip at Z = 0 | −868 meV |
+| Lateral RMS of the apex component at Z = 0 | 26.3 meV, about 3% of \|U\| |
+| Decay length of the apex component (0–4 Å) | 1.03 Å reconstructed, 1.18 Å dense data |
+| Apex component difference between reconstruction and dense data, Z ≤ 3 Å | **1.69 meV** |
+| Bulk component difference between reconstruction and dense data, all Z | 0.18 meV |
+| Uncertainty from background selection, Z ≤ 3 Å | 1.46 meV (all 0.46 meV) |
+| Apex component difference between four-corner method and P9 on dense data, Z ≤ 3 Å | 11.1 meV |
+| Correlation coefficient between apex component (Z = 0) and log I | −0.85 |
 
-解读：
+Interpretation:
 
-- 势能中约 97% 来自整体针尖，它在 XY 上平滑，从 30 Å 处的 0 一直延伸到 −868 meV。顶端分量只有几十 meV，局限在分子的十字形结构上，以约 1 Å 的长度快速衰减。这符合短程化学或泡利作用与长程范德华作用的典型区别。
-- 25.6 s 的扫描就能把顶端分量恢复到 1.7 meV 以内，与背景选择本身的不确定度（1.5 meV）相当。
-- 交叉验证在 CoPc 上选了二次曲面，整体分量在分子上方略低，与电流的相关系数为 −0.74。这表示整体针尖和整个分子之间的长程作用本身也以分子为中心、在横向上很宽。按定义它属于整体部分，不属于顶端。如果改用平面背景，这部分会被算进顶端，所以报告中给出的不确定度只覆盖背景分位数的选择，不覆盖"平面还是二次"这一定义选择。
-- 不确定度图上，上边缘最大，因为那里背景位置最少，二次曲面需要外推。
+- About 97% of the potential comes from the bulk tip, which is smooth in XY and extends from 0 at 30 Å to −868 meV. The apex component is only a few tens of meV, confined to the cross-shaped structure of the molecule, and decays rapidly with a length of about 1 Å. This matches the typical difference between short-range chemical or Pauli interactions and long-range van der Waals interactions.
+- A 25.6 s scan is enough to recover the apex component to within 1.7 meV, comparable to the uncertainty of the background selection itself (1.5 meV).
+- On CoPc, cross-validation chose the quadratic surface; the bulk component is slightly lower above the molecule, with a correlation of −0.74 with the current. This means the long-range interaction between the bulk tip and the whole molecule is itself centred on the molecule and laterally broad. By definition it belongs to the bulk part, not the apex. If a plane background were used instead, this part would be counted as apex, so the uncertainty given in the report covers only the choice of background quantile, not the definitional choice of "plane or quadratic".
+- On the uncertainty map, the upper edge is largest, because there are the fewest background positions there and the quadratic surface must extrapolate.
 
-## 局限
+## Limitations
 
-- 这是基于横向尺度和作用距离的操作性定义。基底原子的周期起伏如果在横向上也是原子尺度，会被算进顶端。
-- 只有一个样品，没有真实针尖形状的独立信息。用远场幂律拟合外推整体部分不稳定（同一数据外推到 Z = 0 会得到 −1031 到 −2126 meV），所以没有采用。
-- 0.1 ms/点的电流读数只在模拟器中成立。
+- This is an operational definition based on lateral scale and interaction range. Periodic fluctuations of the substrate atoms, if also atomic-scale laterally, would be counted as apex.
+- There is only one sample and no independent information on the real tip shape. Extrapolating the bulk part with a far-field power-law fit is unstable (the same data extrapolated to Z = 0 gives −1031 to −2126 meV), so it was not adopted.
+- Current readout at 0.1 ms/point holds only in the simulator.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/prescan.py

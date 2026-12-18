@@ -1,53 +1,55 @@
-# CoPc 主动采样与配对验证
+# CoPc Active Sampling and Paired Validation
 
-**决定**　保留经典默认配置。51.2 秒优先考虑跨层融合 + 等向 GP。短预算下规则 GP 的测试势能误差更低。以下均为单样品模拟，势能参考取稠密频移的同法反演。
+**English** | [中文](README_CN.md)
 
-![相同 GP 重建下的留出误差](comparison.png)
+**Decision**　Keep the classic default configuration. At 51.2 s, cross-layer fusion + isotropic GP is preferred. Under short budgets, the regular GP has lower test potential error. All results below are single-sample simulations, and the potential reference is obtained by inverting the dense frequency shift with the same method.
 
-## P2 选点规则
+![Held-out error under the same GP reconstruction](comparison.png)
 
-每次 TipVoxel 动态扫描在最高层初始化一次，按 P1 的 16 层从高到低测量。每层先测 4×4 锚点（轴索引 0、65、134、199），随后 6 批各 8 点。候选来自 200×200 原生网格，去掉所有评分点及邻接八格。每批只读取本层历史和可选的上一层特征。51×51 网格拟合等向 GP 均值后求梯度并插值到候选位置。每项按第 95 百分位缩放并截断至 [0,1]。
+## P2 Point selection rules
 
-- signal 用 65% 频移梯度幅值和 35% 相对已测边界中位数的绝对偏差。后者是背景残差，不能当作真实预测误差。
-- fusion 在 Z ≤ 5 Å 且已测电流绝对值极差超过 1e-15 nA 时，取 65% signal 和 35% 对数电流预测图梯度。对数取绝对值并设 1e-15 nA 下限。实际有电流梯度贡献的仅最下方五层，最高为 2.13 Å。
-- transfer 在 fusion 基础上把频移特征的 25% 换成上一层完整观测的特征。首层没有先验。
-- 这三组均按 (0.25 + 0.75 × 信号分) × min(最近距离 / 网格间距, 1.5) 排序。每选一点即更新距离，最小间隔为规则间距的一半。权重为本轮预设，未调参。另设纯标准差、标准差与梯度各半、随机补点对照，共享最小间隔。随机种子 0–4 跨预算配对。
+Each TipVoxel dynamic scan is initialised once at the highest layer and measures the 16 layers of P1 from high to low. Each layer first measures 4×4 anchors (axis indices 0, 65, 134, 199), followed by 6 batches of 8 points each. Candidates come from the 200×200 native grid, with all scored points and their eight neighbours removed. Each batch reads only the history of the current layer and, optionally, features from the previous layer. An isotropic GP mean is fitted on a 51×51 grid, its gradient is computed and interpolated to the candidate positions. Each term is scaled by its 95th percentile and clipped to [0,1].
 
-![51.2 秒最底层采样位置，方块为锚点，紫到黄为批次](surface.png)
+- signal uses 65% frequency-shift gradient magnitude and 35% absolute deviation from the median of the measured boundary. The latter is a background residual and must not be treated as the true prediction error.
+- fusion, when Z ≤ 5 Å and the range of measured absolute current exceeds 1e-15 nA, takes 65% signal and 35% gradient of the log-current prediction map. The logarithm is taken of the absolute value with a floor of 1e-15 nA. Only the lowest five layers, up to 2.13 Å, actually have a current-gradient contribution.
+- transfer, on top of fusion, replaces 25% of the frequency-shift feature with the feature from the fully observed previous layer. The first layer has no prior.
+- These three groups are all ranked by (0.25 + 0.75 × signal score) × min(nearest distance / grid pitch, 1.5). The distance is updated after each point is selected, and the minimum spacing is half the regular pitch. The weights are preset for this round and not tuned. Controls with pure standard deviation, half standard deviation and half gradient, and random fill-in are also included, sharing the same minimum spacing. Random seeds 0–4 are paired across budgets.
 
-[逐点记录](actions.csv)按测量顺序保存。batch 0 表示锚点，其余 1–6 为补点批次。score 为入选时分数，distance_pitch 为当时最近距离，sd 为归一化标准差。随机组仅记录随机分和距离。原始双精度轨迹保存在本地缓存，CSV 显示 10 位有效数字。
+![Bottom-layer sampling positions at 51.2 s; squares are anchors, purple to yellow is the batch](surface.png)
 
-## P3 留出区结果
+The [point-by-point record](actions.csv) is stored in measurement order. batch 0 denotes anchors, and 1–6 are the fill-in batches. score is the score at selection, distance_pitch is the nearest distance at that time, and sd is the normalised standard deviation. The random group records only the random score and distance. The raw double-precision trajectory is kept in the local cache; the CSV shows 10 significant digits.
 
-保持 XY 后 Z 的顺序，同一条扫描分别做三角插值和等向 GP，然后 PCHIP 和 SJ 反演。沿用 P1 的 528 个验证、465 个校准、451 个测试位置。未根据测试结果修改权重。表内为测试位置全 Z 势能 RMSE，单位 meV。
+## P3 Held-out region results
 
-| 选点与重建 | 12.8 s | 25.6 s | 51.2 s |
+With the XY-then-Z order kept, the same scan is processed with both triangulated interpolation and isotropic GP, followed by PCHIP and SJ inversion. The 528 validation, 465 calibration and 451 test positions from P1 are reused. The weights were not modified based on test results. Values in the table are the full-Z potential RMSE at test positions, in meV.
+
+| Selection and reconstruction | 12.8 s | 25.6 s | 51.2 s |
 |---|---:|---:|---:|
-| [历史双线性，先 Z](../gp_replay/replay.csv) | 7.375 | 5.570 | 5.323 |
-| A 规则 + 三角 | 7.555 | 5.699 | 5.414 |
-| B 融合 + 三角 | 7.815 | 6.207 | 5.299 |
-| C 规则 + GP | 7.187 | 5.594 | 5.304 |
-| D 融合 + GP | 7.574 | 5.844 | 5.193 |
-| 跨层融合 + 三角 | 9.013 | 6.093 | 5.122 |
-| 跨层融合 + GP | 7.970 | 5.852 | 5.009 |
-| 仅频移 + GP | 7.528 | 5.821 | 5.183 |
-| 纯标准差 + GP | 8.276 | 6.521 | 5.250 |
-| 标准差与梯度 + GP | 7.936 | 6.057 | 5.084 |
-| 随机 + GP，均值 ± 样本标准差 | 10.108 ± 0.777 | 6.735 ± 0.316 | 5.063 ± 0.054 |
+| [Historical bilinear, Z first](../gp_replay/replay.csv) | 7.375 | 5.570 | 5.323 |
+| A rule + triangulation | 7.555 | 5.699 | 5.414 |
+| B fusion + triangulation | 7.815 | 6.207 | 5.299 |
+| C rule + GP | 7.187 | 5.594 | 5.304 |
+| D fusion + GP | 7.574 | 5.844 | 5.193 |
+| Cross-layer fusion + triangulation | 9.013 | 6.093 | 5.122 |
+| Cross-layer fusion + GP | 7.970 | 5.852 | 5.009 |
+| Frequency shift only + GP | 7.528 | 5.821 | 5.183 |
+| Pure standard deviation + GP | 8.276 | 6.521 | 5.250 |
+| Standard deviation and gradient + GP | 7.936 | 6.057 | 5.084 |
+| Random + GP, mean ± sample standard deviation | 10.108 ± 0.777 | 6.735 ± 0.316 | 5.063 ± 0.054 |
 
-**电流贡献**　同一 GP 下，加入电流后近表面频移 RMSE 从 0.401 / 0.280 / 0.208 降至 0.361 / 0.253 / 0.172 Hz，三档势能误差均略升。未单独测试跨层且无电流的组合，无法把跨层组的优势归因于电流。
+**Current contribution**　Under the same GP, adding current reduces the near-surface frequency-shift RMSE from 0.401 / 0.280 / 0.208 to 0.361 / 0.253 / 0.172 Hz, while the potential error rises slightly at all three budgets. The cross-layer combination without current was not tested separately, so the advantage of the cross-layer group cannot be attributed to current.
 
-**51.2 秒**　跨层 GP 相比规则 GP，近场频移从 0.203 降至 0.167 Hz，力从 1.597 降至 1.462 pN，扣除周边背景后的局部势能从 5.330 降至 5.202 meV。校准集确定整条势能曲线的统一预测带后，测试覆盖率从 92.9% 升至 93.8%，带宽从 59.50 降至 54.99 meV，仍低于 95% 目标。势能只比随机均值低约一个随机组标准差，不能据此认定稳定胜出。
+**51.2 s**　Compared with the regular GP, the cross-layer GP reduces the near-field frequency shift from 0.203 to 0.167 Hz, the force from 1.597 to 1.462 pN, and the local potential after subtracting the surrounding background from 5.330 to 5.202 meV. After the calibration set determines a single prediction band for the whole potential curve, test coverage rises from 92.9% to 93.8% and the band width falls from 59.50 to 54.99 meV, still below the 95% target. The potential is only about one random-group standard deviation below the random mean, so a stable win cannot be concluded.
 
-**评价区域**　[25.6 秒全场](full25.csv)融合 GP 从规则 GP 的 5.359 降至 5.163 meV，留出区反而升高。不同区域收益不均，优先看留出结果。[51.2 秒追加复核](full51.csv)跨层 GP 全场从 5.072 降至 4.758 meV。全场含测量位置，覆盖 200×200×3001，不作独立测试。
+**Evaluation region**　For the [25.6 s full field](full25.csv), the fusion GP drops from 5.359 meV for the regular GP to 5.163 meV, while the held-out region actually rises. The gains are uneven across regions, so the held-out results take priority. In the [51.2 s additional check](full51.csv), the cross-layer GP full-field error drops from 5.072 to 4.758 meV. The full field includes measured positions and covers 200×200×3001, so it is not treated as an independent test.
 
-**成本与迁移**　各组 1024 点，预算只计停留。51.2 秒跨层组的选点计算约 3.0 秒，XY 路程 9287 Å，规则组 2866 Å。模拟器未充分计入横向移动。并行运行的墙钟仅供参考，复用规则缓存的采集耗时留空。[独立合成环和斑点](synthetic.csv)采用无滞后平衡读数，跨层 GP 为 2.977 meV，规则 GP 为 4.798 meV。该检查没有涵盖第二个真实样品。
+**Cost and transfer**　Each group uses 1024 points, and the budget counts dwell only. The point-selection computation of the 51.2 s cross-layer group takes about 3.0 s, with an XY path of 9287 Å versus 2866 Å for the regular group. The simulator does not fully account for lateral movement. Wall-clock times of parallel runs are for reference only, and the acquisition time of runs reusing the regular cache is left blank. The [independent synthetic rings and blobs](synthetic.csv) use hysteresis-free equilibrium readings; the cross-layer GP gives 2.977 meV and the regular GP gives 4.798 meV. This check does not cover a second real sample.
 
-[全部 66 组结果](paired.csv) · [随机组统计](random.csv)
+[All 66 group results](paired.csv) · [Random group statistics](random.csv)
 
-## 复现
+## Reproduction
 
-在项目根目录、已有 TipVoxel 数据和虚拟环境下依次运行。测试脚本单独运行时生成合成报告。
+Run in order from the project root with the TipVoxel data and the virtual environment in place. Running the test script alone generates the synthetic report.
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'

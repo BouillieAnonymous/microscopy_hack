@@ -78,13 +78,13 @@ TipVoxel/   模拟器（git 子模块，上游项目）
 
 `src/` 里的模块之间按平铺的模块名互相导入；脚本统一在仓库根目录以 `python src/<名字>.py` 运行。
 
-各阶段报告（中文，图表为英文）：经典基线 [`joint`](reports/joint/README.md)、GP 与主动选点 [`active`](reports/active/README.md)、
-瞬态反演 [`transient`](reports/transient/README.md)、XY 加密 [`density`](reports/density/README.md)、误差下限 [`floor`](reports/floor/README.md)、
-电流预扫描 [`prescan`](reports/prescan/README.md)、读数噪声 [`noise`](reports/noise/README.md)、顶端/整体分离 [`apex_bulk`](reports/apex_bulk/README.md)、
-漂移 [`drift`](reports/drift/README.md)、端到端 [`pipeline`](reports/pipeline/README.md)、再分配 [`allocation`](reports/allocation/README.md)（未采用）、
-合成样品 [`synthetic`](reports/synthetic/README.md)、自校准 [`selfcal`](reports/selfcal/README.md)、按精度停机 [`precision`](reports/precision/README.md)、
-整体模型 [`bulk_model`](reports/bulk_model/README.md)、反演修正 [`inversion`](reports/inversion/README.md)、
-长度先验 [`footprint`](reports/footprint/README.md)、稳健置信带 [`holdout`](reports/holdout/README.md)。
+各阶段报告（中文，图表为英文）：经典基线 [`joint`](reports/joint/README_CN.md)、GP 与主动选点 [`active`](reports/active/README_CN.md)、
+瞬态反演 [`transient`](reports/transient/README_CN.md)、XY 加密 [`density`](reports/density/README_CN.md)、误差下限 [`floor`](reports/floor/README_CN.md)、
+电流预扫描 [`prescan`](reports/prescan/README_CN.md)、读数噪声 [`noise`](reports/noise/README_CN.md)、顶端/整体分离 [`apex_bulk`](reports/apex_bulk/README_CN.md)、
+漂移 [`drift`](reports/drift/README_CN.md)、端到端 [`pipeline`](reports/pipeline/README_CN.md)、再分配 [`allocation`](reports/allocation/README_CN.md)（未采用）、
+合成样品 [`synthetic`](reports/synthetic/README_CN.md)、自校准 [`selfcal`](reports/selfcal/README_CN.md)、按精度停机 [`precision`](reports/precision/README_CN.md)、
+整体模型 [`bulk_model`](reports/bulk_model/README_CN.md)、反演修正 [`inversion`](reports/inversion/README_CN.md)、
+长度先验 [`footprint`](reports/footprint/README_CN.md)、稳健置信带 [`holdout`](reports/holdout/README_CN.md)。
 
 ## 评分方式与诚实说明
 

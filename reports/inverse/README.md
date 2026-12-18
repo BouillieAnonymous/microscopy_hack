@@ -1,30 +1,32 @@
-# 有限振幅矩阵反演 · 2026-12-16
+# Finite-amplitude matrix inversion · 2026-12-16
 
-保留既有 Sader–Jarvis 基线。新增 [matrix_inverse.py](../../src/matrix_inverse.py) 作为独立物理对照，在仓库根目录执行以下命令生成 [36 组记录](synthetic.csv) 并验证。
+**English** | [中文](README_CN.md)
+
+The existing Sader–Jarvis baseline is kept. [matrix_inverse.py](../../src/matrix_inverse.py) is added as an independent physical comparison; run the commands below in the repository root to generate the [36 records](synthetic.csv) and verify.
 
 ~~~powershell
 .venv/Scripts/python.exe src/matrix_inverse.py
 .venv/Scripts/python.exe -m unittest test_matrix_inverse
 ~~~
 
-## 方法
+## Method
 
-沿用原有一阶谐波模型，假设 z 表示最近接点。将力的余弦加权积分分部积分，得
+The existing first-harmonic model is retained, with z denoting the closest approach point. Integrating the cosine-weighted force integral by parts gives
 
 $$
 \Delta f_i = -\frac{f_0}{k\pi}\int_{-1}^{1} F'(z_i+A(1+t))\sqrt{1-t^2}\,dt .
 $$
 
-均匀步长 h、分段线性力、远端及之外取零。在每段上精确积分半圆核，用 (arcsin t + t√(1−t²))/π 的端点差构造权重。以 dᵢ = Fᵢ − Fᵢ₊₁ 为未知量，得到带状上三角系统 Wd = 2kh Δf / f₀。末点频移不参与求解。无正则时按逆序递推，正则时最小化残差平方和加 λ‖d‖²，λ 取 0.001，仅作固定参数对照。反向累加得力，梯形积分得势能。接口与 physics.invert 一致，额外关键字 ridge 控制 λ，默认 0。
+Uniform step h, piecewise linear force, zero at and beyond the far end. The semicircle kernel is integrated exactly on each segment, and the weights are built from endpoint differences of (arcsin t + t√(1−t²))/π. Taking dᵢ = Fᵢ − Fᵢ₊₁ as the unknowns gives the banded upper-triangular system Wd = 2kh Δf / f₀. The frequency shift at the last point does not enter the solution. Without regularisation, solve by backward recursion; with regularisation, minimise the sum of squared residuals plus λ‖d‖², with λ = 0.001, used only as a fixed-parameter comparison. Accumulate backwards to get the force, and integrate with the trapezoidal rule to get the potential. The interface is the same as physics.invert, with an extra keyword ridge controlling λ, default 0.
 
-## 结果和限制
+## Results and limitations
 
-取 40 pm 振幅、2080 N/m 刚度、28520 Hz 共振频率、0.01 Å 步长。解析指数、Morse 和含长程项的力各用贝塞尔函数直接生成频移。每组含噪实验重复 32 次，种子 42，同组算法共享独立高斯噪声样本。CSV 给出相对 L2 误差的均值和总体标准差，以下为指数力 30 Å 远端时的均值。
+Use 40 pm amplitude, 2080 N/m stiffness, 28520 Hz resonance frequency and 0.01 Å step. Analytic exponential, Morse and long-range-containing forces each generate the frequency shift directly with Bessel functions. Each noisy experiment is repeated 32 times with seed 42, and algorithms within the same group share independent Gaussian noise samples. The CSV gives the mean and population standard deviation of the relative L2 error; below are the means for the exponential force with a 30 Å far end.
 
-| 方法 | 无噪力 | 无噪势能 | 0.04 Hz 噪声下力 | 0.04 Hz 噪声下势能 |
+| Method | Force, no noise | Potential, no noise | Force at 0.04 Hz noise | Potential at 0.04 Hz noise |
 |---|---:|---:|---:|---:|
 | SJ | 4.535% | 4.534% | 19.41% | 21.51% |
-| 矩阵 | 0.000784% | 0.000049% | 106.41% | 21.10% |
-| 正则矩阵 | 1.655% | 0.128% | 2.69% | 20.62% |
+| Matrix | 0.000784% | 0.000049% | 106.41% | 21.10% |
+| Regularised matrix | 1.655% | 0.128% | 2.69% | 20.62% |
 
-无正则矩阵容易放大噪声。正则化显著改善此例的力误差，势能仍受累积误差影响。长程模型下，即使无噪，矩阵势能误差也会因远端由 30 Å 缩到 5 Å 而从 6.08% 增至 68.32%。该误差相对无穷远真值，包含截断与基准偏移。上述测试不含真实 CoPc 动态偏差，不能直接推断实验精度或最佳正则强度。
+The unregularised matrix readily amplifies noise. Regularisation markedly improves the force error in this example, but the potential is still affected by accumulated error. With the long-range model, even without noise, the matrix potential error rises from 6.08% to 68.32% when the far end is shortened from 30 Å to 5 Å. This error is relative to the true value at infinity and includes truncation and baseline offset. The above tests do not include the real CoPc dynamic bias, so experimental accuracy or the optimal regularisation strength cannot be inferred directly.

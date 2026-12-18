@@ -1,22 +1,24 @@
-# P18 · "不同高度一个点代表的范围不同"作为物理约束
+# P18 · "At different heights, one point represents a different area" as a physical constraint
 
-## 问题
+**English** | [中文](README_CN.md)
 
-P14 的自校准置信带在大噪声（0.05 Hz）时太保守，带宽是实际误差的 4–8 倍。
+## Problem
 
-**第一次尝试**：用每层的留一法（LOO）标准化残差去缩放 GP 标准差（[selfcal_v2.csv](../selfcal/selfcal_v2.csv)）。没有效果，因为每层的 LOO 残差 RMS 本来就接近 1（0.85–1.00），GP 在已测点上是自洽的。
+The self-calibrated confidence band of P14 is too conservative at large noise (0.05 Hz); its width is 4–8 times the actual error.
 
-**真正原因**：在 0.05 Hz 噪声下，远场各层的 GP 拟合退化了。噪声比例顶到上限 100，长度尺度落到下限 1.1 Å。这两个参数此时无法分辨，GP 等于把每个点都当成互不相关，不再利用邻近点做平均，于是在未测位置上的标准差回到先验值。
+**First attempt**: use the per-layer leave-one-out (LOO) standardised residuals to scale the GP standard deviation ([selfcal_v2.csv](../selfcal/selfcal_v2.csv)). It had no effect, because the per-layer LOO residual RMS is already close to 1 (0.85–1.00), so the GP is self-consistent at measured points.
 
-## 方法
+**Real cause**: at 0.05 Hz noise, the GP fit of the far-field layers degenerates. The noise ratio hits the upper limit of 100 and the length scale falls to the lower limit of 1.1 Å. These two parameters can no longer be told apart, and the GP effectively treats every point as uncorrelated, no longer using neighbouring points for averaging, so the standard deviation at unmeasured positions returns to the prior value.
 
-这正是"高处一个点代表更大范围"的想法：在高度 z 测到的信号，横向不可能在远小于 z 的尺度上变化。于是给每层 GP 的长度尺度加下限 l ≥ c·z（`gp_xy.predict(..., min_length=...)`、`pipeline.reconstruct(..., footprint=c)`）。c = 1 来自这一物理论证，c = 0.5 作为敏感性对照。全程不使用参考数据。
+## Method
 
-## 结果（[footprint.csv](footprint.csv)）
+This is exactly the idea that "at greater height one point represents a larger area": a signal measured at height z cannot vary laterally on a scale much smaller than z. So a lower bound l ≥ c·z is put on the length scale of each layer's GP (`gp_xy.predict(..., min_length=...)`, `pipeline.reconstruct(..., footprint=c)`). c = 1 comes from this physical argument, and c = 0.5 serves as a sensitivity control. No reference data are used anywhere.
 
-自校准带：LOO 跨层相关加相关蒙特卡洛。测试区 451 列，以平滑参考检验。
+## Results ([footprint.csv](footprint.csv))
 
-| 预算 | 噪声 | 种子 | 实际误差 c=0 → c=1 | 整条曲线覆盖率 c=0 → c=1 | 带半宽 c=0 → c=1 |
+Self-calibrated band: LOO cross-layer correlation plus correlated Monte Carlo. The test region has 451 columns, checked against the smoothed reference.
+
+| Budget | Noise | Seed | Actual error c=0 → c=1 | Whole-curve coverage c=0 → c=1 | Band half-width c=0 → c=1 |
 |---:|---:|---:|---:|---:|---:|
 | 25.6 | 0.05 | 0 | 0.97 → **0.80** | 100% → 99.6% | 6.12 → **2.84** |
 | 25.6 | 0.05 | 1 | 1.61 → 1.57 | 100% → 92.5% | 5.89 → **2.92** |
@@ -29,15 +31,15 @@ P14 的自校准置信带在大噪声（0.05 Hz）时太保守，带宽是实际
 | 25.6 | 0 | – | 0.576 → 0.574 | 0% → 0% | 0.66 → 0.55 |
 | 12.8 | 0 | – | 0.85 → **0.79** | 0% → 0% | 1.04 → 0.74 |
 
-c = 0.5 的结果介于两者之间。
+The results for c = 0.5 lie between the two.
 
-## 结论：一个取舍，暂不设为默认
+## Conclusion: a trade-off, not made the default for now
 
-- **大噪声时有效**：置信带缩窄约一半（6 → 3 meV），覆盖率仍为 92–100%；4 组中有 2 组误差下降 10–17%，其余基本不变。P15 按精度停机在大噪声下"什么目标都达不到"的问题，主要就是这个带太宽造成的。
-- **中等噪声时过度自信**：0.01 Hz 时带宽缩小后，覆盖率降到 33–87%，原来是 86–99%。
-- 所以物理下限本身合理，但不该一刀切。更好的做法是**只在拟合退化的层上启用**，即噪声比例顶到上限的层。时间所限，这一步没有完成。默认流程保持 c = 0，`footprint` 参数保留为可选项。
+- **Effective at large noise**: the confidence band narrows by about half (6 → 3 meV) while coverage stays at 92–100%; in 2 of the 4 groups the error drops by 10–17%, and the rest are essentially unchanged. The problem in P15 that stopping by accuracy "reaches no target" at large noise was mainly caused by this band being too wide.
+- **Overconfident at moderate noise**: at 0.01 Hz, after the band narrows, coverage falls to 33–87%, from 86–99% originally.
+- So the physical lower bound is reasonable in itself but should not be applied across the board. A better approach is to **enable it only on layers where the fit degenerates**, i.e. layers where the noise ratio hits the upper limit. This step was not completed for lack of time. The default pipeline keeps c = 0, and the `footprint` parameter is kept as an option.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/footprint_study.py

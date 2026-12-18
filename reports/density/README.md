@@ -1,12 +1,14 @@
-# P5 · 换层时间与横向采样密度
+# P5 · Layer-change time and lateral sampling density
 
-固定 CoPc、16 层二次 Z、蛇形规则扫描、逐层等向 GP、PCHIP 和相同边界的 SJ 反演。每条轨迹只初始化一次。评估目标是稠密频移同法反演的势能，单位 meV。未改电流处理、主动选点或项目默认配置。
+**English** | [中文](README_CN.md)
 
-## 结果
+Fixed settings: CoPc, 16-layer quadratic Z, regular serpentine scan, per-layer isotropic GP, PCHIP, and SJ inversion with the same boundaries. Each trajectory is initialised only once. The evaluation target is the potential from inverting the dense frequency shift with the same method, in meV. Current handling, active point selection and the project default configuration are unchanged.
 
-每行比较相同总预算。网格按 Y × X 书写。前三个误差列使用原 P3 的 451 个 XY 位置及完整高度范围，最后一列为等待并反演后的额外位置复核。
+## Results
 
-| 秒 | 每层网格 | 总位置 | 无等待末读数 | 无等待反演 | 等待后反演 | 额外 2048 点 |
+Each row compares the same total budget. Grids are written as Y × X. The first three error columns use the original P3 451 XY positions and the full height range. The last column is an extra-position check after waiting and inversion.
+
+| s | Grid per layer | Total positions | Last reading, no wait | Inversion, no wait | Inversion after wait | Extra 2048 points |
 |---:|---:|---:|---:|---:|---:|---:|
 |12.8|8×8|1024|7.187|5.960|5.466|5.185|
 |12.8|16×16|4096|7.867|6.363|5.003|4.803|
@@ -18,18 +20,18 @@
 |25.6|32×16|8192|6.822|5.667|4.958|4.760|
 |25.6|32×32|16384|6.954|5.624|4.862|4.671|
 
-25.6 s 下，仅加密到 8192 点并做反演仍落后于 1024 点原始基线。加入换层等待后，换层后前四点的频移 RMSE 从 0.317 降至 0.00050 Hz，留出势能 RMSE 降至 4.842。稀疏 8×8 网格在同预算下单独加等待略有退步。16384 点的近场频移误差更小，但势能未进一步改善。两个高密度方案在额外位置上只差 0.009 meV，没有足够证据认定唯一最优网格。
+At 25.6 s, densifying only to 8192 points and then inverting still falls behind the 1024-point raw baseline. After adding the layer-change wait, the frequency shift RMSE of the first four points after a layer change drops from 0.317 to 0.00050 Hz, and the held-out potential RMSE drops to 4.842. For the sparse 8×8 grid at the same budget, adding the wait alone is slightly worse. The 16384-point scheme has a smaller near-field frequency shift error, but the potential does not improve further. The two high-density schemes differ by only 0.009 meV on the extra positions, so there is not enough evidence to name a single best grid.
 
-## 成本和误差定义
+## Cost and error definitions
 
-- 每次换层按 τ log(1 + |ΔZ|/ε) 等待，τ 为模拟器 Z 时间常数 15 ms，ε 为预设残差上界 0.001 Å。若前一层残差不超过 ε，指数响应可保证本层等待结束后仍满足上界。零漂移，15 次合计 1.64658 s。等待末读数作为下一段积分起点。没有利用内部诊断真值，也没有反推运动中的瞬时高度。
-- 剩余时间等分给空间位置，每点三段读数。25.6 s 的 8192 点方案每点 2.924 ms，共 24591 次调用。12.8 s 的 4096 点方案每点 2.723 ms，共 12303 次调用。无等待对照也分三段，raw 只取末读数。未计调用延迟与计算时间，没有额外读数噪声。无法据此声称实机加速。
-- [配对数据](paired.csv) 中 point_Hz 和 first4_Hz 相对命令坐标静态参考，后者取 15 次换层后各四点。near_Hz 评估 Z ≤ 5 Å。common_meV 在原留出区排除与任一测试网格切比雪夫距离不超过一个原生间距的位置，剩 351 点，8192 点方案为 4.894，1024 点原始基线为 5.647。
-- [额外复核](secondary.csv) 用种子 217 无放回抽取，排除 P3 评价网格以及上述所有采样网格邻域。仍是同一样品的探索性复核。
+- Each layer change waits τ log(1 + |ΔZ|/ε), where τ is the simulator Z time constant of 15 ms and ε is the preset residual bound of 0.001 Å. If the residual of the previous layer does not exceed ε, the exponential response guarantees that the bound still holds when the wait for this layer ends. With zero drift, the 15 waits total 1.64658 s. The reading at the end of the wait is used as the starting point of the next integration segment. No internal ground-truth diagnostics were used, and the instantaneous height during motion was not back-inferred.
+- The remaining time is divided equally among spatial positions, with three readings per point. The 25.6 s, 8192-point scheme gives 2.924 ms per point and 24591 calls in total. The 12.8 s, 4096-point scheme gives 2.723 ms per point and 12303 calls in total. The no-wait control also uses three segments, and raw takes only the last reading. Call latency and computation time are not counted, and no extra read noise is added. A real-instrument speedup cannot be claimed from this.
+- In [paired data](paired.csv), point_Hz and first4_Hz are relative to the static reference at the commanded coordinates; the latter takes the four points after each of the 15 layer changes. near_Hz evaluates Z ≤ 5 Å. common_meV excludes, in the original held-out region, positions within one native spacing (Chebyshev distance) of any test grid, leaving 351 points; it is 4.894 for the 8192-point scheme and 5.647 for the 1024-point raw baseline.
+- The [extra check](secondary.csv) draws without replacement with seed 217, excluding the P3 evaluation grid and the neighbourhoods of all the sampling grids above. It is still an exploratory check on the same sample.
 
-## 复现
+## Reproduction
 
-在已配置 CoPc 的项目根目录依次运行。扫描按代码和数据指纹缓存，评分单独读取参考场。
+Run in order from the project root where CoPc is configured. Scans are cached by code and data fingerprint, and scoring reads the reference field separately.
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS=1

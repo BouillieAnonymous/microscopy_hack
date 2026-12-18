@@ -1,45 +1,47 @@
-# P7 · 隧穿电流快速预扫描
+# P7 · Fast tunnelling-current prescan
 
-想法：模拟器中的隧穿电流没有仪器滞后。Z 稳定之后，只读电流的栅格扫描几乎不花时间，可以先得到一张全分辨率的近表面结构图，作为后续频移测量的基准。
+**English** | [中文](README_CN.md)
 
-## 做法
+Idea: the tunnelling current in the simulator has no instrument lag. Once Z has settled, a current-only raster scan takes almost no time, so a full-resolution near-surface structure map can be obtained first and used as a reference for the subsequent frequency-shift measurements.
 
-[prescan.py](../../src/prescan.py) 的扫描顺序如下，所有耗时都从同一预算中扣除：
+## Method
 
-1. 在顶角初始化，然后降到 Z = 0，按 Z 响应模型等待到误差小于 0.001 Å。
-2. 以 64×64 蛇形路径读取电流，每点 0.1 ms。
-3. 回到顶部，再次等待。
-4. 用剩余时间执行 P5 的稳定换层扫描。
+The scan order of [prescan.py](../../src/prescan.py) is as follows; all time costs are deducted from the same budget:
 
-预扫描总开销为 **0.719 s**，其中电流栅格 0.41 s，两次换层等待 0.31 s。
+1. Initialise at the top corner, then descend to Z = 0 and wait according to the Z response model until the error is below 0.001 Å.
+2. Read the current along a 64×64 serpentine path, 0.1 ms per point.
+3. Return to the top and wait again.
+4. Use the remaining time to run the stable layer-change scan of P5.
 
-用法：取 log|I| 图，分别做 0、0.5、1、2、3、4、6 Å 的高斯模糊，对应各高度"一个点代表的范围"。每个高度自动选出在已测点上解释方差最多的那一张，作为线性回归项，即 Δf = a + b·模糊(log|I|) + GP 残差。只有当它能解释至少一半方差时才启用。没有读取任何参考数据。
+The total prescan overhead is **0.719 s**, of which the current raster takes 0.41 s and the two layer-change waits take 0.31 s.
 
-## 依据
+Usage: take the log|I| map and apply Gaussian blur of 0, 0.5, 1, 2, 3, 4 and 6 Å, corresponding to the "range represented by one point" at each height. At each height, the one that explains the most variance at the measured points is selected automatically and used as a linear regression term, i.e. Δf = a + b·blur(log|I|) + GP residual. It is enabled only when it explains at least half of the variance. No reference data are read.
 
-在稠密数据上，Z = 0 的电流图与各层平滑后的 Δf 相关性很强：Z = 0 时 r = +0.87，Z = 1.2、2.1、3.3 Å 时 r 约为 −0.90 到 −0.93。Z = 0.53 Å 处衬度翻转，r ≈ 0。用未模糊的电流图直接做先验反而变差，因为 Z = 0 的电流比上方各层的 Δf 锐利得多。按高度模糊之后，在 1.2 Å 那层，16×16 的平面误差从 0.051 降到 0.032 Hz。这一结果来自预言测试，读数为精确值。
+## Rationale
 
-## 结果
+On dense data, the Z = 0 current map correlates strongly with the smoothed Δf of each layer: r = +0.87 at Z = 0, and r is about −0.90 to −0.93 at Z = 1.2, 2.1 and 3.3 Å. The contrast flips at Z = 0.53 Å, where r ≈ 0. Using the unblurred current map directly as a prior actually makes things worse, because the current at Z = 0 is much sharper than the Δf of the layers above. After blurring by height, at the 1.2 Å layer the in-plane error at 16×16 falls from 0.051 to 0.032 Hz. This result comes from an oracle test, with exact readings.
 
-[paired.csv](paired.csv) 中，预扫描轨迹与 P5 轨迹的 XY/Z 坐标完全相同。势能 RMSE 单位为 meV，先报平滑参考，再报原参考。
+## Results
 
-| 预算 | 网格 | P5 + wide GP | 预扫描 + wide GP + 电流先验 | 启用先验的层数 |
+In [paired.csv](paired.csv), the prescan trajectory and the P5 trajectory have identical XY/Z coordinates. Potential RMSE is in meV, with the smoothed reference given first, then the original reference.
+
+| Budget | Grid | P5 + wide GP | Prescan + wide GP + current prior | Layers with prior enabled |
 |---|---|---:|---:|---:|
 | 12.8 s | 8×8 | 2.279 / 5.313 | 2.265 / 5.314 | 7 |
 | 12.8 s | 16×16 | 0.849 / 4.897 | 0.838 / 4.900 | 7 |
 | 25.6 s | 16×32 | 0.576 / 4.843 | 0.585 / 4.847 | 6 |
 
-在额外 2048 个位置上，三组分别为 2.092 → 2.077、0.957 → 0.955、0.639 → 0.643。近表面 Δf：16×16 从 0.0911 降到 0.0895 Hz，8×8 从 0.2037 升到 0.2218 Hz。
+At an additional 2048 positions, the three groups are 2.092 → 2.077, 0.957 → 0.955 and 0.639 → 0.643. Near-surface Δf: at 16×16 it drops from 0.0911 to 0.0895 Hz, and at 8×8 it rises from 0.2037 to 0.2218 Hz.
 
-**结论：预扫描很便宜，先验也能被自动选中，但对势能的影响在 ±2% 以内，不能算有效改进。** 原因与 [P6](../floor/README.md) 一致：剩余的势能误差主要来自 Z ≥ 3 Å 的远场平面，而那里电流为零。电流只能改善最底下几层，那几层对积分后的势能贡献很小。默认流程不启用这个先验。
+**Conclusion: the prescan is cheap and the prior is selected automatically, but its effect on the potential is within ±2%, so it cannot count as an effective improvement.** The reason is consistent with [P6](../floor/README.md): the remaining potential error comes mainly from the far-field plane at Z ≥ 3 Å, where the current is zero. The current can only improve the lowest few layers, which contribute little to the integrated potential. The default pipeline does not enable this prior.
 
-## 仍值得做的方向
+## Directions still worth pursuing
 
-- 用电流图决定近表面的 XY 采样位置。之前 2 Å 处梯度最大的 20% 区域能覆盖 52% 的高误差区域，但 P2 的主动选点在短预算下一直没有胜过规则网格。
-- 把电流用于区分顶端和整体针尖的贡献：电流来自针尖顶端，衰减很快，可以作为"局部相互作用发生在哪里"的标记。
-- 真实 STM 的电流放大器有带宽和噪声，0.1 ms/点只在模拟器里成立。
+- Use the current map to decide the near-surface XY sampling positions. Previously, the 20% of the area with the largest gradient at 2 Å covered 52% of the high-error area, but the active point selection of P2 never beat the regular grid under short budgets.
+- Use the current to distinguish the contributions of the tip apex and the bulk tip: the current comes from the tip apex and decays quickly, so it can serve as a marker of "where the local interaction takes place".
+- The current amplifier of a real STM has bandwidth and noise; 0.1 ms/point holds only in the simulator.
 
-## 复现
+## Reproduction
 
 ~~~powershell
 .venv/Scripts/python.exe src/prescan.py
