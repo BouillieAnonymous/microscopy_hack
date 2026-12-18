@@ -31,7 +31,7 @@
 | [P5 换层等待与 XY 加密](reports/density/README.md) | 把节省的时间用于更多 XY 点 |
 | [P6 误差下限与 wide GP](reports/floor/README.md) | 4.7 meV 纹理下限、平滑参考、不同高度一个点代表的范围 |
 | [P7 电流预扫描](reports/prescan/README.md) | 作为回归先验时收益在 ±2% 以内 |
-| [P8 读数噪声](reports/noise/README.md) | 停留时间与点数的取舍 |
+| [P8 读数噪声](reports/noise/README.md) | 停留时间与点数的取舍；有噪声时 wide GP 是关键（25.6 s、16×32：0.01 Hz 下 1.18 → 0.78 meV，0.05 Hz 下 4.76 → 1.31 meV），无噪声时 GP 相比普通插值提升有限，精度主要来自多测的点 |
 | [P9 尖端/整体针尖分离](reports/apex_bulk/README.md) | 用电流图选背景位置，合成数据误差约 1 meV 以内（带 1 meV 噪声时为 1.02） |
 | [P10 漂移校正](reports/drift/README.md) | 用电流测距，漂移速度估计误差在 2% 以内 |
 | [P11 端到端与置信度](reports/pipeline/README.md) | 一条命令完成全部流程 |

@@ -45,7 +45,7 @@ Steps 1–7 use only the simulator's public readings; reference volumes are read
 2. **Current–height calibration** – per-site ln I(z) at 64 sites, z = 0…1.2 Å.
 3. **Settled, short-dwell Δf scan** – 16 quadratic layers, top-down; the Z stage is allowed to settle only at layer changes; each site is read three times and the cantilever/PLL dynamics give the equilibrium Δf (`transient.py`).
 4. **Drift gauge** – re-read the 64 current sites, invert each site's ln I(z) → drift rate → corrected heights (`drift_study.py`).
-5. **Height-aware GP** – per-layer Matérn GP whose prior allows long lengths/large noise far from the surface (`gp_xy.py`, variant `wide`); PCHIP along z.
+5. **Height-aware GP** – per-layer Matérn GP whose prior allows long lengths/large noise far from the surface (`gp_xy.py`, variant `wide`); PCHIP along z. Without noise the gain over plain interpolation is modest (most of the accuracy comes from the extra sites); with read noise it is the key step, because a plain GP fits far-field noise as structure and the z integral accumulates it (25.6 s, 16×32: 1.18 → 0.78 meV at 0.01 Hz, 4.76 → 1.31 meV at 0.05 Hz; `reports/noise`). The GP variance is also the starting point of the confidence band.
 6. **Inversion** – Sader–Jarvis (`physics.py`); with `--absolute`, an exponential Δf tail beyond 30 Å plus forward-model iteration removes the SJ bias (`bulk_model.tail_invert`, `inversion.py`).
 7. **Apex/bulk split and confidence** – bulk tip fitted on the lowest-current pixels (`apex_bulk.py`); data-only 95 % band from cross-layer correlated Monte Carlo + length floor + Z-interpolation term (`confidence.robust_band`).
 
