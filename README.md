@@ -40,6 +40,7 @@
 | [P14 自校准置信度](reports/selfcal/README.md) | 不用真值；0.01 Hz 噪声下逐点覆盖率 95–99%，整条曲线 86–99%；无噪声时偏窄 |
 | [P15 按精度停机](reports/precision/README.md) | 输入目标精度；4 meV 目标在 4–13 s 达到（固定方案为 25.6 s）；更严格的目标不稳定或达不到 |
 | [P16 整体背景的物理模型](reports/bulk_model/README.md) | 指数衰减，λ ≈ 5 Å，不符合宏观范德华形式 |
+| [P19 稳健置信带](reports/holdout/README.md) | 不用真值；所有噪声水平和两个样品上 95% 整条曲线覆盖率均为 100%，半宽 3–5 meV |
 | [P18 高度相关的长度下限](reports/footprint/README.md) | 大噪声时置信带减半且仍可信，中等噪声时过度自信；可选，未设默认 |
 | [P17 修正反演公式](reports/inversion/README.md) | 正向模型迭代修正 + 尾巴：合成样品上反演误差 10.8 → 0.0003 meV |
 

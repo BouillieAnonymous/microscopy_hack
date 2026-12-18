@@ -72,3 +72,14 @@ def predict(x, obs, query, variant, min_length=None):
             v = solve_triangular(L,cross.T,lower=True)
             sd[:,mask] = np.sqrt(np.maximum(1-(v*v).sum(0),0)[:,None]*variance[mask])
     return mean+qdesign@coeff,sd,fits
+
+
+def degenerate_floor(x, obs, heights, c=1.0, variant="wide"):
+    """P18b: per-output length floor c·z, applied only where the free fit is degenerate.
+
+    A fit is degenerate when the noise ratio sits at the top of the grid (100): signal
+    and noise are then unidentifiable and the GP stops averaging neighbours. Elsewhere
+    the floor is 0, so well-determined layers are untouched.
+    """
+    fits = predict(x, obs, x[:1], variant)[2]
+    return np.where(fits[:, 2] >= 100.0, c * np.asarray(heights, dtype=float), 0.0)

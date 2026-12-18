@@ -87,3 +87,70 @@ def bootstrap_band(h, mean, sd, zvec, native, params, n_mc=64, seed=0):
     curve = float(np.quantile(ratio.max(axis=2), 0.95))
     return u, s, curve
 
+
+
+def column_holdout_scale(rows, native, params, folds=4, n_mc=32, seed=0, footprint=0.0):
+    """P19: data-only band calibration from held-out measured columns.
+
+    Every measured XY site is a full Δf curve over all layers, i.e. an observed U curve
+    (PCHIP + SJ of the readings) with only read noise in it. Hold out 1/folds of the sites
+    (checkerboard-like split), rebuild the rest, predict U and its P14 band at the held-out
+    sites, and record max_z |U_pred − U_obs| / σ_U. The 95 % quantile is the whole-curve
+    multiplier for the full-data band. Read noise in U_obs and the thinner training grid
+    both make this conservative, never optimistic.
+    """
+    from pipeline import reconstruct
+    z = native[2]
+    planes = layers(rows)
+    h = np.array([p[0] for p in planes])
+    xy = planes[0][1]
+    obs = np.column_stack([p[2] for p in planes])
+    u_obs = invert(z * 1e-10, PchipInterpolator(h, obs, axis=1)(z), *params)[1] / MEV
+    # Fold label from the site's grid index, so the training set stays spread out.
+    iy = np.unique(xy[:, 0], return_inverse=True)[1]
+    ix = np.unique(xy[:, 1], return_inverse=True)[1]
+    label = (iy % 2) * 2 + (ix % 2) if folds == 4 else (iy + ix) % folds
+    ratios_curve, ratios_point = [], []
+    for f in range(folds):
+        test = label.ravel() == f
+        keep = np.isin(rows[:, 2], h)
+        train_rows = np.vstack([np.column_stack([xy[~test], np.full((~test).sum(), hh), obs[~test, k],
+                                                 np.zeros((~test).sum()), np.zeros((~test).sum())])
+                                for k, hh in enumerate(h)])
+        _, mean, sd = reconstruct(train_rows, xy[test], footprint=footprint)
+        R, _ = loo_correlation(train_rows)
+        u, s, _ = band(h, mean, sd, R, native, params, n_mc=n_mc, seed=seed + f)
+        r = np.abs(u - u_obs[test]) / np.maximum(s, 1e-12)
+        ratios_curve.append(r.max(axis=1))
+        ratios_point.append(r.ravel())
+    return (float(np.quantile(np.concatenate(ratios_curve), 0.95)),
+            float(np.quantile(np.concatenate(ratios_point), 0.95)))
+
+
+def z_interp_floor(h, mean, native, params):
+    """P19: data-only Z-interpolation error of U, |U(PCHIP) − U(linear)| per point (meV).
+
+    The GP band only covers lateral reconstruction and read noise. Between the 16 layers
+    the Δf curve is interpolated; two reasonable interpolants bracket that error.
+    """
+    z = native[2]
+    up = invert(z * 1e-10, PchipInterpolator(h, mean, axis=1)(z), *params)[1] / MEV
+    lin = np.stack([np.interp(z, h, m) for m in mean])
+    ul = invert(z * 1e-10, lin, *params)[1] / MEV
+    return np.abs(up - ul)
+
+
+def robust_band(rows, query, native, params, n_mc=64, seed=0):
+    """P19b: the default data-only potential band.
+
+    Lateral GP with a length floor ≥ z (footprint prior), cross-layer LOO-correlated
+    Monte Carlo (P14), plus the Z-interpolation term, added in quadrature. Returns
+    U (meV), whole-curve half-width (meV) and pointwise 95 % half-width (meV).
+    """
+    from pipeline import reconstruct
+    hs = np.array([p[0] for p in layers(rows)])
+    h, mean, sd = reconstruct(rows, query, footprint=1.0)
+    R, _ = loo_correlation(rows, min_length=hs)
+    u, s, k = band(h, mean, sd, R, native, params, n_mc=n_mc, seed=seed)
+    zf = z_interp_floor(h, mean, native, params)
+    return u, np.sqrt((k * s) ** 2 + zf ** 2), np.sqrt((1.96 * s) ** 2 + zf ** 2)

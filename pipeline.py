@@ -58,13 +58,17 @@ def acquire(cache, native, budget, grid_yx, drift=0.0, noise=0.0, seed=0):
 
 
 # --------------------------------------------------------------- reconstruction
-def reconstruct(rows, query, variant="wide", footprint=0.0):
+def reconstruct(rows, query, variant="wide", footprint=0.0, adaptive=False):
     """Per-height GP mean and latent SD at query (q,2). Returns heights, mean, sd (q, nz)."""
     planes = layers(rows)
     h = np.array([p[0] for p in planes])
     xy0 = planes[0][1]
     ml = footprint * h if footprint else None      # P18: length ≥ footprint × height
-    if all(np.array_equal(p[1], xy0) for p in planes):
+    shared = all(np.array_equal(p[1], xy0) for p in planes)
+    if adaptive and shared:                        # P18b: only on degenerate layers
+        from gp_xy import degenerate_floor
+        ml = degenerate_floor(xy0, np.column_stack([p[2] for p in planes]), h, footprint or 1.0, variant)
+    if shared:
         mean, sd, _ = predict(xy0, np.column_stack([p[2] for p in planes]), query, variant, ml)
         return h, mean, sd
     out = [predict(xy, v[:, None], query, variant, None if ml is None else ml[k:k + 1])
@@ -136,6 +140,14 @@ def evaluate(res):
                          curve_coverage_pointwise_scale=curve(scale),
                          curve_band_mean_meV=float((1.96 * curve_scale * s).mean()),
                          curve_coverage_curve_scale=curve(curve_scale))
+    # P19b: data-only band (no reference used in building it), checked on the test split.
+    from confidence import robust_band
+    ij = grid([ids, ids])[test.ravel()]
+    q = np.column_stack([y[ij[:, 0]], x[ij[:, 1]]])
+    u, hc, hp = robust_band(res["rows"], q, native, params)
+    e = np.abs(u - targets(cache, native, params, ij)[1])
+    out["robust_band_test"] = dict(curve_halfwidth_meV=float(hc.mean()), pointwise_coverage=float(np.mean(e <= hp)),
+                                   curve_coverage=float(np.mean(np.all(e <= hc, axis=1))))
     out["band_scale_from_validation"] = scale
     out["curve_band_scale_from_validation"] = curve_scale
     return out
