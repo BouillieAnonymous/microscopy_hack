@@ -1,5 +1,7 @@
 # Fast, self-calibrated 3D tip–sample potential mapping (Hackathon 3 · Challenge 3.5)
 
+**English** | [中文](README_CN.md)
+
 Reconstruct the quantitative tip–sample potential energy U(x, y, z) of a CoPc molecule from the
 [TipVoxel](https://github.com/yunusedogan/TipVoxel) dynamic AFM simulator in ~25 s of simulated
 measurement time, with a data-only 95 % confidence band and a separation of the tip-apex and
@@ -72,7 +74,8 @@ Main files in `src/`:
 | `src/confidence.py` | self-calibrated confidence bands |
 | `src/synthetic_sample.py` | synthetic sample with analytic truth for end-to-end validation |
 | `reports/<stage>/README.md` | one report per development stage, with data CSVs and reproduction commands |
-| `README_CN.md`, `docs/DEVELOPMENT.md`, `docs/STATUS.md` | Chinese overview and full development log |
+| `README_CN.md` | Chinese version of this README |
+| `docs/DEVELOPMENT.md`, `docs/STATUS.md` | full development log (Chinese) |
 
 Modules in `src/` import each other by flat name; run scripts as `python src/<name>.py` from the repository root.
 
