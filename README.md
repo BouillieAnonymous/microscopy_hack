@@ -40,7 +40,8 @@
 | [P14 自校准置信度](reports/selfcal/README.md) | 不用真值；0.01 Hz 噪声下逐点覆盖率 95–99%，整条曲线 86–99%；无噪声时偏窄 |
 | [P15 按精度停机](reports/precision/README.md) | 输入目标精度；4 meV 目标在 4–13 s 达到（固定方案为 25.6 s）；更严格的目标不稳定或达不到 |
 | [P16 整体背景的物理模型](reports/bulk_model/README.md) | 指数衰减，λ ≈ 5 Å，不符合宏观范德华形式 |
+| [P17 修正反演公式](reports/inversion/README.md) | 正向模型迭代修正 + 尾巴：合成样品上反演误差 10.8 → 0.0003 meV |
 
-可选参数 `--absolute` 会额外输出远端尾巴修正后的势能：把 30 Å 之外的 Δf 尾巴计入 SJ 反演，CoPc 在 Z = 0 处约加深 17 meV。这与 P16 中"30 Å 之外的势能本身约 2.2 meV"是两个不同的量，见 [P13](reports/synthetic/README.md)。
+可选参数 `--absolute` 会额外输出修正后的势能：把 30 Å 之外的 Δf 尾巴计入反演（P13），并迭代消除 SJ 近似偏差（P17）。CoPc 在 Z = 0 处约加深 35 meV。这与 P16 中"30 Å 之外的势能本身约 2.2 meV"是两个不同的量，见 [P13](reports/synthetic/README.md)。
 
 使用 Python 3.12。新机器先按 SETUP.md 初始化子模块并下载数据。首次运行会在 `.cache` 下建立约 1.9 GB 的参考缓存。

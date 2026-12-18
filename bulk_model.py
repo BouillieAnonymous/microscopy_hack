@@ -133,7 +133,7 @@ if __name__ == "__main__":
     main()
 
 
-def tail_invert(z, df, params, zfit=15.0, zmax=80.0):
+def tail_invert(z, df, params, zfit=15.0, zmax=80.0, refine=0):
     """SJ inversion with an exponential Δf tail beyond the last height (absolute U, meV).
 
     The standard target assumes zero signal past z[-1] (30 Å). The lateral-mean Δf for
@@ -151,5 +151,10 @@ def tail_invert(z, df, params, zfit=15.0, zmax=80.0):
     p, _ = curve_fit(f, z[sel], m[sel], p0=(m[sel][0] * np.exp(zfit / 5), 5.0), maxfev=20000)
     tail = np.broadcast_to(f(zext[len(z):], *p), (len(df), len(zext) - len(z))).copy()
     tail += (df[:, -1] - f(z[-1], *p))[:, None] * np.exp(-(zext[len(z):] - z[-1]) / p[1])
-    u = invert(zext * 1e-10, np.concatenate([df, tail], axis=1), *params)[1] / MEV
+    full = np.concatenate([df, tail], axis=1)
+    if refine:
+        from inversion import invert_refined
+        u = invert_refined(zext * 1e-10, full, *params, iterations=refine)[1] / MEV
+    else:
+        u = invert(zext * 1e-10, full, *params)[1] / MEV
     return u[:, :len(z)] - u[:, [len(z) - 1]], p
