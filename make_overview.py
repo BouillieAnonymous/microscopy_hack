@@ -18,7 +18,7 @@ from full_reference import build
 from layered import targets
 from run_experiment import ROOT
 
-OUT = ROOT / "reports" / "submission"
+OUT = ROOT / "reports" / "overview"
 
 
 def latest_run(drift=0.01):

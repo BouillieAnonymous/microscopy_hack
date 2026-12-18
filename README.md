@@ -5,10 +5,9 @@ Reconstruct the quantitative tip–sample potential energy U(x, y, z) of a CoPc 
 measurement time, with a data-only 95 % confidence band and a separation of the tip-apex and
 bulk-tip contributions.
 
-**Summary (2 pages):** [reports/submission/summary.pdf](reports/submission/summary.pdf) ·
-**Overview figure:** [reports/submission/overview.png](reports/submission/overview.png)
+**Overview figure:** [reports/overview/overview.png](reports/overview/overview.png)
 
-![overview](reports/submission/overview.png)
+![overview](reports/overview/overview.png)
 
 ## Headline results (25.6 s simulated budget, single CoPc dataset + one synthetic sample)
 
