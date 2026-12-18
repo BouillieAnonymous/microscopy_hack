@@ -15,7 +15,7 @@
 在根目录运行。参考缓存若已存在可省略首行。
 
 ~~~powershell
-.venv/Scripts/python.exe full_reference.py
-.venv/Scripts/python.exe adaptive_z.py
+.venv/Scripts/python.exe src/full_reference.py
+.venv/Scripts/python.exe src/adaptive_z.py
 .venv/Scripts/python.exe -m unittest test_adaptive_z
 ~~~

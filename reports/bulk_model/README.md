@@ -2,7 +2,7 @@
 
 P9 把势能分成尖端分量和"在 XY 上平滑"的整体分量 B(z)。本阶段的问题：B(z) 是否符合宏观针尖的范德华形式？能否给出针尖参数？
 
-## 方法（[bulk_model.py](../../bulk_model.py)）
+## 方法（[bulk_model.py](../../src/bulk_model.py)）
 
 数据为 25.6 s 扫描重建，按 P9 分离后取横向平均的 B(z)；用 5 个背景分位数各得到一条曲线，作为参数不确定度的来源。所有模型都按"减去 30 Å 处的值"来写（SJ 目标在远端截断处为 0），间隙取 d = z + z₀，z₀ 为未知的零点偏移。
 
@@ -38,6 +38,6 @@ P9 把势能分成尖端分量和"在 XY 上平滑"的整体分量 B(z)。本阶
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe prescan.py
-.venv/Scripts/python.exe bulk_model.py
+.venv/Scripts/python.exe src/prescan.py
+.venv/Scripts/python.exe src/bulk_model.py
 ~~~

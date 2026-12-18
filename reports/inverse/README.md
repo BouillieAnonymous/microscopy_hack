@@ -1,9 +1,9 @@
 # 有限振幅矩阵反演 · 2026-12-16
 
-保留既有 Sader–Jarvis 基线。新增 [matrix_inverse.py](../../matrix_inverse.py) 作为独立物理对照，在仓库根目录执行以下命令生成 [36 组记录](synthetic.csv) 并验证。
+保留既有 Sader–Jarvis 基线。新增 [matrix_inverse.py](../../src/matrix_inverse.py) 作为独立物理对照，在仓库根目录执行以下命令生成 [36 组记录](synthetic.csv) 并验证。
 
 ~~~powershell
-.venv/Scripts/python.exe matrix_inverse.py
+.venv/Scripts/python.exe src/matrix_inverse.py
 .venv/Scripts/python.exe -m unittest test_matrix_inverse
 ~~~
 

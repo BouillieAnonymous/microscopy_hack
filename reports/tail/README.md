@@ -28,6 +28,6 @@
 在根目录运行
 
 ~~~powershell
-.venv/Scripts/python.exe tail_study.py
+.venv/Scripts/python.exe src/tail_study.py
 .venv/Scripts/python.exe -m unittest test_tail_study
 ~~~

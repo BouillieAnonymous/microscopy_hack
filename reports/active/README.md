@@ -51,10 +51,10 @@
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'
-.venv/Scripts/python.exe active_xy.py
-.venv/Scripts/python.exe active_eval.py
-.venv/Scripts/python.exe active_audit.py
+.venv/Scripts/python.exe src/active_xy.py
+.venv/Scripts/python.exe src/active_eval.py
+.venv/Scripts/python.exe src/active_audit.py
 .venv/Scripts/python.exe test_active.py
-.venv/Scripts/python.exe active_plot.py
+.venv/Scripts/python.exe src/active_plot.py
 .venv/Scripts/python.exe -m unittest discover
 ~~~

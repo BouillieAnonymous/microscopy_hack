@@ -1,6 +1,6 @@
 # 探针主体背景与局部残差分离
 
-运行 .venv/Scripts/python.exe full_reference.py 生成参考场，再运行 .venv/Scripts/python.exe separation_study.py。测试命令为 .venv/Scripts/python.exe -m unittest test_separation_study。
+运行 .venv/Scripts/python.exe src/full_reference.py 生成参考场，再运行 .venv/Scripts/python.exe src/separation_study.py。测试命令为 .venv/Scripts/python.exe -m unittest test_separation_study。
 
 separate(u, method) 接收等间距 XY 上的 (y,x,z) 势能，要求横向各至少 4 点，返回同单位的局部残差和背景。各层独立处理，假设参考区的局部作用较弱。corner 沿用每层四角像素的共同中位数。plane 对四角片分别取中位数，按片中心等权最小二乘拟合仿射平面。perimeter 额外纳入四条边各四分之一和四分之三处的片。片宽高约为对应轴长的 7.5%，至少一像素。建议先重建密集 XY 再分离，低分辨率时片可能重合。
 

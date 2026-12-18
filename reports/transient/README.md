@@ -28,9 +28,9 @@ Z 仍在移动时估计的是沿途平均频移。point_Hz 相对命令坐标静
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS=1
-.venv/Scripts/python.exe transient.py
-.venv/Scripts/python.exe transient_eval.py
-.venv/Scripts/python.exe volume_gp.py
-.venv/Scripts/python.exe joint_active_gp.py
+.venv/Scripts/python.exe src/transient.py
+.venv/Scripts/python.exe src/transient_eval.py
+.venv/Scripts/python.exe src/volume_gp.py
+.venv/Scripts/python.exe src/joint_active_gp.py
 .venv/Scripts/python.exe -m unittest test_transient test_active
 ~~~

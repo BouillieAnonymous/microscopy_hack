@@ -55,6 +55,6 @@ CoPc 测试区 451 列，10 次扫描，以平滑参考检验整条曲线 95% �
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe holdout_study.py
-.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01
+.venv/Scripts/python.exe src/holdout_study.py
+.venv/Scripts/python.exe src/pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01
 ~~~

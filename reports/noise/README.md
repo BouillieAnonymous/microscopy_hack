@@ -2,7 +2,7 @@
 
 TipVoxel 本身不加读数噪声。在无噪声条件下，P5 的校正读数几乎精确：每点停留 2.7 ms 和 5.8 ms，校正读数的最大差异只有 4×10⁻⁴ Hz。所以"停留越短越好"的结论还需要在有噪声时再检验一次。
 
-[noise_study.py](../../noise_study.py) 给每次公开读数加白噪声：驱动频移的标准差为 σ_f = s·√(1 ms / t)，相位误差的标准差为 2π·σ_f·t。s 是 1 kHz 带宽下的频率噪声，取 0.01 Hz 和 0.05 Hz 两档。估计器、换层等待、16 层二次 Z 和评分都与 P5/P6 相同。每个配置跑两个随机种子。
+[noise_study.py](../../src/noise_study.py) 给每次公开读数加白噪声：驱动频移的标准差为 σ_f = s·√(1 ms / t)，相位误差的标准差为 2π·σ_f·t。s 是 1 kHz 带宽下的频率噪声，取 0.01 Hz 和 0.05 Hz 两档。估计器、换层等待、16 层二次 Z 和评分都与 P5/P6 相同。每个配置跑两个随机种子。
 
 ## 结果
 
@@ -37,5 +37,5 @@ TipVoxel 本身不加读数噪声。在无噪声条件下，P5 的校正读数�
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe noise_study.py
+.venv/Scripts/python.exe src/noise_study.py
 ~~~

@@ -31,10 +31,10 @@
 根目录执行以下命令。需按 SETUP.md 放置官方数据。联合入口自动建立参考及测量缓存，results/joint 中按预算和角色生成包含背景、残差、总能量、预测带半宽及区域掩码的 NPZ。重跑会更新同名报告与 NPZ。
 
 ~~~powershell
-.venv/Scripts/python.exe score1024.py
-.venv/Scripts/python.exe separation_study.py
-.venv/Scripts/python.exe tail_study.py
-.venv/Scripts/python.exe confidence_study.py
-.venv/Scripts/python.exe joint_validation.py
+.venv/Scripts/python.exe src/score1024.py
+.venv/Scripts/python.exe src/separation_study.py
+.venv/Scripts/python.exe src/tail_study.py
+.venv/Scripts/python.exe src/confidence_study.py
+.venv/Scripts/python.exe src/joint_validation.py
 .venv/Scripts/python.exe -m unittest discover
 ~~~

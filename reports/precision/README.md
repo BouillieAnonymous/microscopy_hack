@@ -2,7 +2,7 @@
 
 这个想法来自你。输入不再是固定预算（扫 25.6 s），而是**目标精度**："势能整条曲线 95% 置信带的平均半宽 ≤ X meV"。程序一轮一轮加密扫描，每轮结束后用自校准置信带判断是否达标，达标就停。停机判断不使用任何参考数据。
 
-## 方法（[precision_stop.py](../../precision_stop.py)）
+## 方法（[precision_stop.py](../../src/precision_stop.py)）
 
 所有轮次在同一次模拟实验中完成，后一轮复用前面全部读数：
 
@@ -68,5 +68,5 @@
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe precision_stop.py
+.venv/Scripts/python.exe src/precision_stop.py
 ~~~

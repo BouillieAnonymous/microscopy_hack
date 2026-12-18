@@ -2,7 +2,7 @@
 
 真实显微镜会漂移，针尖实际高度和指令高度会慢慢错开，这时"距离"不再是已知量。TipVoxel 支持恒速漂移：实际位置 = 指令位置 + v·t（t 从初始化开始计）。扫描程序只能看到指令坐标，看不到实际高度。
 
-## 方法（[drift_study.py](../../drift_study.py)）
+## 方法（[drift_study.py](../../src/drift_study.py)）
 
 1. 初始化后降到 Z = 0，做 64×64 电流预扫描（与 P7、P9 共用）。
 2. **建立校准曲线。** 在 8×8 个位置、Z = 0, 0.2, …, 1.2 Å 七个高度上读电流，得到每个位置自己的 ln I(z)。不假设单一的衰减常数 κ：第一版只用 0 和 0.4 Å 两个高度估 κ，在 0.03 Å/s 时把漂移高估了 20%，因为 ln I 在 0.8 Å 范围内并不是严格线性。
@@ -45,6 +45,6 @@
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe drift_study.py
+.venv/Scripts/python.exe src/drift_study.py
 .venv/Scripts/python.exe -m unittest test_drift
 ~~~

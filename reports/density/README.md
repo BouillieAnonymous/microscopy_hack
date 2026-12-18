@@ -33,8 +33,8 @@
 
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS=1
-.venv/Scripts/python.exe density_scan.py
-.venv/Scripts/python.exe density_eval.py
-.venv/Scripts/python.exe density_check.py
+.venv/Scripts/python.exe src/density_scan.py
+.venv/Scripts/python.exe src/density_eval.py
+.venv/Scripts/python.exe src/density_check.py
 .venv/Scripts/python.exe -m unittest discover
 ~~~

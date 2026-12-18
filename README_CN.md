@@ -1,13 +1,15 @@
 # CoPc AFM · Topic 3.5 势能面重建
 
-[开发记录](DEVELOPMENT.md) · [环境复现](SETUP.md) · [物理公式](PHYSICS.md)
+[开发记录](docs/DEVELOPMENT.md) · [环境复现](docs/SETUP.md) · [物理公式](docs/PHYSICS.md)
 
 ## 一条命令跑完整流程
 
 ~~~powershell
-.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32
+.venv/Scripts/python.exe src/pipeline.py --budget 25.6 --grid 16 32
 .venv/Scripts/python.exe -m unittest discover
 ~~~
+
+目录：`src/` 全部代码（流程、模块和各阶段研究脚本），`tests/` 单元测试，`reports/` 各阶段报告，`docs/` 开发记录与说明，`TipVoxel/` 模拟器子模块。命令都在仓库根目录运行。
 
 流程依次为：电流预扫描 → 漂移标定 → 稳定换层扫描加瞬态反演 → 漂移校正 → 随高度调整的 GP → PCHIP 加 SJ 反演得到势能 → 尖端/整体针尖分离 → 经过校准的置信带。说明与结果见 [P11 报告](reports/pipeline/README.md)。
 

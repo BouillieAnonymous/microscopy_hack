@@ -4,7 +4,7 @@
 
 ## 做法
 
-[prescan.py](../../prescan.py) 的扫描顺序如下，所有耗时都从同一预算中扣除：
+[prescan.py](../../src/prescan.py) 的扫描顺序如下，所有耗时都从同一预算中扣除：
 
 1. 在顶角初始化，然后降到 Z = 0，按 Z 响应模型等待到误差小于 0.001 Å。
 2. 以 64×64 蛇形路径读取电流，每点 0.1 ms。
@@ -42,7 +42,7 @@
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe prescan.py
-.venv/Scripts/python.exe prescan_eval.py
+.venv/Scripts/python.exe src/prescan.py
+.venv/Scripts/python.exe src/prescan_eval.py
 .venv/Scripts/python.exe -m unittest test_floor_prescan
 ~~~

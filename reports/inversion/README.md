@@ -5,7 +5,7 @@ P13 在合成样品上发现：扫描误差只有 0.1–0.6 meV，但反演公�
 1. **远端尾巴**：SJ 默认 30 Å 之外没有信号。P13 已用指数尾巴外推修正，10.8 → 4.4 meV。
 2. **SJ 公式是近似**：Sader–Jarvis（2004）的闭式公式，对快速衰减的力会系统性地少算。例如衰减长度 1 Å 的指数力，在 40 pm 振幅下少算约 4.5%（见 PHYSICS.md）。本阶段修正这一项。
 
-## 方法（[inversion.py](../../inversion.py)）
+## 方法（[inversion.py](../../src/inversion.py)）
 
 我们有一个精确的正向模型 `physics.forward`：给定力 F(z)，它按有限振幅一阶谐波积分算出频移 Δf。SJ 则是这个正向模型的一个近似逆。于是可以做不动点迭代：
 
@@ -58,5 +58,5 @@ P13 在合成样品上发现：扫描误差只有 0.1–0.6 meV，但反演公�
 
 ~~~powershell
 .venv/Scripts/python.exe -m unittest test_inversion
-.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32 --absolute
+.venv/Scripts/python.exe src/pipeline.py --budget 25.6 --grid 16 32 --absolute
 ~~~

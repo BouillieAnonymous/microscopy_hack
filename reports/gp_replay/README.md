@@ -41,8 +41,8 @@
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'
 .venv/Scripts/python.exe -m unittest discover
-.venv/Scripts/python.exe gp_replay.py
-.venv/Scripts/python.exe gp_audit.py
+.venv/Scripts/python.exe src/gp_replay.py
+.venv/Scripts/python.exe src/gp_audit.py
 ~~~
 
 46 项测试通过。缓存回放两次 replay.csv 哈希相同。25.6 秒档本机单次重建及评分耗时约 0.56 秒（经典）和 0.59 秒（等向 GP），不含采集和全场复核。模拟预算仅计停留时间。

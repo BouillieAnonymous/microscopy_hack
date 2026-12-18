@@ -10,7 +10,7 @@ P11 的置信带要在验证区借助平滑参考拟合缩放系数。真实实�
 - **相邻远场层的误差高度相关**：8 Å 以上相邻层的误差相关系数为 0.84–1.00。SJ 反演会把这些误差同向累加；而 P11 的蒙特卡洛假设各层独立，所以势能误差条窄了约 4 倍。
 - 有 0.05 Hz 噪声时，远场的相关性降到 0.25–0.88，但 GP 又高估了远场的不确定度（标准化误差只有 0.2–0.4）。
 
-## 方法（[confidence.py](../../confidence.py)）
+## 方法（[confidence.py](../../src/confidence.py)）
 
 1. 每层在已测点上用闭式公式做 GP 留一法（LOO），得到标准化残差。
 2. 用各层残差计算跨层相关矩阵 R，向单位阵收缩 5%。另一种做法是对整条残差向量做自助法重抽样，结果几乎相同。
@@ -45,6 +45,6 @@ P11 的置信带要在验证区借助平滑参考拟合缩放系数。真实实�
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe alloc_study.py      # 生成所需的均匀扫描（已缓存）
-.venv/Scripts/python.exe confidence_selfcal.py
+.venv/Scripts/python.exe src/alloc_study.py      # 生成所需的均匀扫描（已缓存）
+.venv/Scripts/python.exe src/confidence_selfcal.py
 ~~~

@@ -2,7 +2,7 @@
 
 问题：固定的"16 层 × 每层 512 点"是否合理？能否先粗扫一次，再决定每层放多少点、每点停留多久？
 
-## 方法（[allocate.py](../../allocate.py)、[alloc_study.py](../../alloc_study.py)）
+## 方法（[allocate.py](../../src/allocate.py)、[alloc_study.py](../../src/alloc_study.py)）
 
 在一次模拟实验内在线完成，所有耗时都计入预算：
 
@@ -45,5 +45,5 @@
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe alloc_study.py
+.venv/Scripts/python.exe src/alloc_study.py
 ~~~

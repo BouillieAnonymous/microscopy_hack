@@ -1,11 +1,11 @@
 # P11 · 端到端流程与统计置信度
 
-[pipeline.py](../../pipeline.py) 把 P4–P10 串成一次完整的模拟实验，一条命令就能从扫描跑到势能、尖端/背景分离和置信区间。
+[pipeline.py](../../src/pipeline.py) 把 P4–P10 串成一次完整的模拟实验，一条命令就能从扫描跑到势能、尖端/背景分离和置信区间。
 
 ~~~powershell
-.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32
-.venv/Scripts/python.exe pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01
-.venv/Scripts/python.exe pipeline.py --budget 12.8 --grid 16 16
+.venv/Scripts/python.exe src/pipeline.py --budget 25.6 --grid 16 32
+.venv/Scripts/python.exe src/pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01
+.venv/Scripts/python.exe src/pipeline.py --budget 12.8 --grid 16 16
 ~~~
 
 每次运行都会在 `results/pipeline-时间戳/` 下写出三个文件：`fields.npz`（40×40 横向网格上的 U、尖端分量、背景分量、尖端分量不确定度，Z 每 0.1 Å 取一层，另含电流图和全部读数）、`metrics.json` 和 `summary.png`。

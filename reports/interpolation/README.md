@@ -12,6 +12,6 @@
 在根目录先用 score1024.py 建立匹配缓存，再执行下列命令。对照程序仅从缓存读取，无法匹配时停止。
 
 ~~~powershell
-.venv/Scripts/python.exe compare_interp.py
+.venv/Scripts/python.exe src/compare_interp.py
 .venv/Scripts/python.exe -m unittest test_compare_interp
 ~~~

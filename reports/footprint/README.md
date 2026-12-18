@@ -40,5 +40,5 @@ c = 0.5 的结果介于两者之间。
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe footprint_study.py
+.venv/Scripts/python.exe src/footprint_study.py
 ~~~

@@ -30,7 +30,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements-lock.txt      #
 curl -fL https://zenodo.org/records/25105350/files/CoPc_Current_FrequencyShift_clean.h5 \
      -o TipVoxel/CoPc_Current_FrequencyShift_clean.h5
 python -m unittest discover                       # 87 tests, a few seconds
-python pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01 --absolute
+python src/pipeline.py --budget 25.6 --grid 16 32 --drift 0.01 --noise 0.01 --absolute
 ```
 
 The first run builds a ~1.9 GB reference cache in `.cache/` (used **only** for scoring).
@@ -51,18 +51,30 @@ Steps 1–7 use only the simulator's public readings; reference volumes are read
 
 ## Repository map
 
+```
+src/        all code: the pipeline, its building blocks and the per-stage study scripts
+tests/      87 unit tests (python -m unittest discover, from the repository root)
+reports/    one folder per development stage: README, figures, data CSVs
+docs/       development log, status, physics notes, environment setup
+TipVoxel/   simulator (git submodule, upstream)
+```
+
+Main files in `src/`:
+
 | Path | Content |
 |---|---|
-| `pipeline.py` | end-to-end experiment, scoring, figure |
-| `transient.py`, `density_scan.py` | short-dwell inversion, settled layer schedule |
-| `gp_xy.py`, `layered.py` | per-layer GP, reconstruction, scoring targets |
-| `physics.py`, `inversion.py`, `bulk_model.py` | SJ inversion, forward-model correction, far-tail and bulk models |
-| `apex_bulk.py` | apex/bulk separation |
-| `drift_study.py` | current gauge for Z drift |
-| `confidence.py` | self-calibrated confidence bands |
-| `synthetic_sample.py` | synthetic sample with analytic truth for end-to-end validation |
+| `src/pipeline.py` | end-to-end experiment, scoring, figure |
+| `src/transient.py`, `src/density_scan.py` | short-dwell inversion, settled layer schedule |
+| `src/gp_xy.py`, `src/layered.py` | per-layer GP, reconstruction, scoring targets |
+| `src/physics.py`, `src/inversion.py`, `src/bulk_model.py` | SJ inversion, forward-model correction, far-tail and bulk models |
+| `src/apex_bulk.py` | apex/bulk separation |
+| `src/drift_study.py` | current gauge for Z drift |
+| `src/confidence.py` | self-calibrated confidence bands |
+| `src/synthetic_sample.py` | synthetic sample with analytic truth for end-to-end validation |
 | `reports/<stage>/README.md` | one report per development stage, with data CSVs and reproduction commands |
-| `README_CN.md`, `DEVELOPMENT.md`, `STATUS.md` | Chinese overview and full development log |
+| `README_CN.md`, `docs/DEVELOPMENT.md`, `docs/STATUS.md` | Chinese overview and full development log |
+
+Modules in `src/` import each other by flat name; run scripts as `python src/<name>.py` from the repository root.
 
 Stage reports (Chinese, with English figures and tables): baseline `joint`, GP and active sampling `active`,
 transient inversion `transient`, dense XY `density`, error floor `floor`, current prescan `prescan`, read noise

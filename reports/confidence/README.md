@@ -19,8 +19,8 @@
 ## 重跑
 
 ~~~powershell
-.venv/Scripts/python.exe score1024.py
-.venv/Scripts/python.exe confidence_study.py
+.venv/Scripts/python.exe src/score1024.py
+.venv/Scripts/python.exe src/confidence_study.py
 .venv/Scripts/python.exe -m unittest test_confidence_study
 ~~~
 

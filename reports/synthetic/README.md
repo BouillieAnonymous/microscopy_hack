@@ -2,7 +2,7 @@
 
 此前所有结果都来自同一个 CoPc 样品，而且参考势能是由同一套 SJ 方法从稠密数据反演得到的，不是独立真值。本阶段造一个**真值完全已知**的样品，让整条流程再跑一遍。
 
-## 合成样品（[synthetic_sample.py](../../synthetic_sample.py)）
+## 合成样品（[synthetic_sample.py](../../src/synthetic_sample.py)）
 
 网格和仪器参数与 CoPc 相同（200×200×3001，k、f₀、A 相同），但结构不同：
 
@@ -44,5 +44,5 @@
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe synthetic_sample.py --scratch D:\afm_synthetic
+.venv/Scripts/python.exe src/synthetic_sample.py --scratch D:\afm_synthetic
 ~~~

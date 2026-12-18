@@ -7,7 +7,7 @@
 - **整体针尖 B(x,y,z)**：在 XY 上平滑的部分，包括宏观针尖的长程作用以及它和基底、整个分子的作用。每个高度用低阶多项式 c₀(z) + c₁y + c₂x（必要时加二次项）表示，允许样品倾斜和缓慢的横向变化。
 - **针尖顶端 A = U − B**：原子尺度、局部化的部分，即针尖最后几个原子与分子之间的作用。它应当是短程的，并且和隧穿电流的位置一致。
 
-## 方法（[apex_bulk.py](../../apex_bulk.py)）
+## 方法（[apex_bulk.py](../../src/apex_bulk.py)）
 
 1. **用电流选背景位置。** 电流只来自顶端，并随距离指数衰减。在 Z = 0 的预扫描图中，电流最低的 15% 像素就是顶端只能"看到"裸基底的地方。这相当于文献中常用的分子上方减去分子外的做法，只是分子外区域由物理信号决定，而不是固定取四角。
 2. **用交叉验证选背景形状。** 在这些背景位置上做 5 折交叉验证，在平面和二次曲面之间选择，然后用稳健加权最小二乘逐高度拟合。
@@ -62,7 +62,7 @@
 ## 复现
 
 ~~~powershell
-.venv/Scripts/python.exe prescan.py
-.venv/Scripts/python.exe apex_bulk_study.py
+.venv/Scripts/python.exe src/prescan.py
+.venv/Scripts/python.exe src/apex_bulk_study.py
 .venv/Scripts/python.exe -m unittest test_apex_bulk
 ~~~
